@@ -1,11 +1,12 @@
 import { CHUNK_INDEX_STRIDE, LIMITS } from "../shared/limits";
-import { embedTexts } from "./ai";
+import { embedTexts, generateText } from "./ai";
 import { chunkText } from "./chunk";
+import { NOT_FOUND_ANSWER, buildMessages, cleanCitations, isNotFoundAnswer, toCitations } from "./citations";
 import type { ChunkInsert } from "./db";
 import { authenticate, extractBearer, type AuthContext } from "./auth";
 import { readConfig, readModelConfig, type AppConfig, type AppEnv } from "./config";
 import { AppError, json } from "./errors";
-import { assertUuid, parseCreateDocument, parsePagesBatch, parseStatus, readJson } from "./validate";
+import { assertUuid, parseAsk, parseCreateDocument, parsePagesBatch, parseStatus, readJson } from "./validate";
 
 export interface RouteContext {
   request: Request;
@@ -118,6 +119,28 @@ add("DELETE", "/api/documents/:id", async (ctx) => {
   const id = assertUuid(ctx.params.id, "Mã tài liệu");
   if (!(await db.deleteDocument(id))) throw new AppError(404, "NOT_FOUND", "Không tìm thấy tài liệu.");
   return json({ id, deleted: true });
+});
+
+/**
+ * Hỏi đáp: embedding câu hỏi -> match_documents (lọc tài liệu + ngưỡng trong SQL) -> LLM -> hậu kiểm trích dẫn.
+ * Không có đoạn nào đạt ngưỡng thì trả lời ngay, KHÔNG gọi LLM (tiết kiệm neuron, tránh bịa).
+ */
+add("POST", "/api/ask", async (ctx) => {
+  const { db, config } = await authed(ctx);
+  const { question, documentIds } = parseAsk(await readJson(ctx.request));
+  const [embedding] = await embedTexts(ctx.env.AI, config.embeddingModel, [question]);
+  const matches = await db.matchDocuments({
+    embedding: embedding!,
+    documentIds,
+    threshold: config.matchThreshold,
+    count: config.matchCount,
+  });
+  if (matches.length === 0) return json({ answer: NOT_FOUND_ANSWER, found: false, citations: [] });
+
+  const raw = await generateText(ctx.env.AI, config.llmModel, buildMessages(question, matches), config.llmMaxTokens);
+  if (isNotFoundAnswer(raw)) return json({ answer: NOT_FOUND_ANSWER, found: false, citations: [] });
+  const { answer, cited } = cleanCitations(raw, matches.length);
+  return json({ answer, found: true, citations: toCitations(cited, matches) });
 });
 
 export async function route(request: Request, env: AppEnv): Promise<Response> {

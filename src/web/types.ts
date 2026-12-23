@@ -9,3 +9,18 @@ export interface DocumentItem {
   status: "processing" | "ready" | "error";
   created_at: string;
 }
+
+export interface Citation {
+  n: number;
+  document_id: string;
+  title: string;
+  page: number;
+  content: string;
+  similarity: number;
+}
+
+export interface AskResponse {
+  answer: string;
+  found: boolean;
+  citations: Citation[];
+}

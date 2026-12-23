@@ -1,0 +1,87 @@
+// Cột "Hỏi đáp". Câu trả lời được dựng bằng text node + nút [n]; không dùng innerHTML.
+import { LIMITS } from "../shared/limits";
+import { api } from "./api";
+import { $, $as, el } from "./dom";
+import { selectedDocumentIds } from "./documents";
+import { highlightSource, renderSources } from "./sources";
+import type { AskResponse, Citation } from "./types";
+
+function scrollToBottom(): void {
+  const box = $("messages");
+  box.scrollTop = box.scrollHeight;
+}
+
+/** Tách câu trả lời thành chữ thường và nút trích dẫn. */
+export function answerNodes(answer: string, citations: Citation[], onCite: (n: number) => void): Node[] {
+  const valid = new Set(citations.map((c) => c.n));
+  return answer.split(/(\[\d+\])/).map((part) => {
+    const m = /^\[(\d+)\]$/.exec(part);
+    const n = m ? Number(m[1]) : NaN;
+    if (!valid.has(n)) return document.createTextNode(part);
+    const c = citations.find((x) => x.n === n)!;
+    const btn = el("button", {
+      className: "cite",
+      text: `[${n}]`,
+      attrs: { type: "button", title: `${c.title}, trang ${c.page}` },
+    });
+    btn.addEventListener("click", () => onCite(n));
+    return btn;
+  });
+}
+
+export function setupChat(switchToSources: () => void): void {
+  const form = $as("ask-form", HTMLFormElement);
+  const input = $as("question", HTMLTextAreaElement);
+  const button = $as("ask-btn", HTMLButtonElement);
+  const counter = $("question-count");
+  input.maxLength = LIMITS.maxQuestionChars;
+  const updateCount = () => (counter.textContent = `${input.value.length}/${LIMITS.maxQuestionChars}`);
+  input.addEventListener("input", updateCount);
+  updateCount();
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const question = input.value.trim();
+    if (!question) return;
+    const messages = $("messages");
+    const ids = selectedDocumentIds();
+    if (ids.length === 0) {
+      messages.append(el("div", { className: "msg bot error", text: "Hãy chọn ít nhất một tài liệu đã sẵn sàng ở cột Tài liệu." }));
+      scrollToBottom();
+      return;
+    }
+    messages.append(el("div", { className: "msg user", text: question }));
+    const pending = el("div", { className: "msg bot muted", text: "Đang tìm trong tài liệu…" });
+    messages.append(pending);
+    scrollToBottom();
+    input.value = "";
+    updateCount();
+    button.disabled = true;
+    try {
+      const res = await api<AskResponse>("/api/ask", { method: "POST", body: { question, document_ids: ids } });
+      pending.className = "msg bot";
+      pending.replaceChildren(
+        ...answerNodes(res.answer, res.citations, (n) => {
+          switchToSources();
+          highlightSource(n);
+        }),
+      );
+      if (res.found && res.citations.length === 0) {
+        pending.append(el("div", { className: "muted small", text: "Lưu ý: câu trả lời không kèm trích dẫn hợp lệ, hãy kiểm tra lại." }));
+      }
+      renderSources(res.citations);
+    } catch (err) {
+      pending.className = "msg bot error";
+      pending.textContent = err instanceof Error ? err.message : "Không trả lời được, vui lòng thử lại.";
+    } finally {
+      button.disabled = false;
+      scrollToBottom();
+    }
+  });
+}

@@ -4,6 +4,7 @@ import { $, $as, showError } from "./dom";
 import { api } from "./api";
 import { clearDocuments, refreshDocuments, setDeleteHandler } from "./documents";
 import { uploadFile } from "./upload";
+import { setupChat } from "./chat";
 
 let config: PublicConfig;
 
@@ -48,6 +49,9 @@ export function switchTab(tab: "docs" | "chat" | "sources"): void {
 async function start(): Promise<void> {
   setupTabs();
   setupDocuments();
+  setupChat(() => {
+    if (window.matchMedia("(max-width: 760px)").matches) switchTab("sources");
+  });
   try {
     config = await fetchConfig();
   } catch {

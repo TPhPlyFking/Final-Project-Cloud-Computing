@@ -47,3 +47,10 @@ Ghi chú: "chạy thật" = đã chạy lệnh và thấy kết quả; "chưa ki
 - Trang dài > 12.000 ký tự được tách phần như TXT; chia lô ≤ 5 phần và ≤ 25.000 ký tự.
 - Đã chạy thật: `test/pdf.test.ts` dùng pdf.js thật (bản legacy cho Node) trên PDF 3 trang tạo trong test: đúng số trang, đúng chữ từng trang, trang rỗng, tiến độ, quá số trang, file không phải PDF. `npm run check` đạt 58 test; build tách `pdf-*.js` (445 KB) và `pdf.worker.min-*.mjs` (1,27 MB) thành file riêng.
 - Chưa kiểm tra: chạy pdf.js trong trình duyệt thật; PDF tiếng Việt thực tế (font nhúng, ToUnicode).
+
+## (e) Hỏi đáp có trích dẫn — XONG (AI thật: chưa kiểm tra)
+- `POST /api/ask`: embedding câu hỏi (cùng model) -> RPC `match_documents` (lọc tài liệu + ngưỡng trong SQL, top 5) -> không có đoạn đạt ngưỡng thì trả "Không tìm thấy trong tài liệu." và KHÔNG gọi LLM -> LLM với đoạn đánh số [1..n] trong thẻ `<tai_lieu>` (coi là dữ liệu, chặn thẻ giả trong nội dung) -> `cleanCitations` bỏ số không tồn tại -> trả tên file, trang, nguyên văn từ database.
+- LLM không tự gửi lại (tốn neuron), có timeout 30 s, `max_tokens` = `LLM_MAX_TOKENS` (512).
+- Web: câu trả lời dựng bằng text node + nút [n]; bấm [n] làm nổi bật nguồn (điện thoại: chuyển sang tab Nguồn).
+- Đã chạy thật: `npm run check` 77 test (citations 9, ask 10): trích dẫn đúng file/trang/nguyên văn, bỏ trích dẫn bịa, không gọi LLM khi dưới ngưỡng, chỉ tìm trong tài liệu được chọn, RLS chặn tài liệu người khác, LLM lỗi -> 503 không gửi lại, model lấy từ biến cấu hình. `wrangler dev --env offline`: `/api/ask` -> 503 AI_UNAVAILABLE dễ hiểu, câu hỏi trống -> 400.
+- Chưa kiểm tra: chất lượng trả lời và việc LLM có tuân thủ định dạng [n] hay không (cần model thật); ngưỡng 0,45 cho bge-m3 là giá trị khởi đầu, cần chỉnh theo dữ liệu thật (biến `MATCH_THRESHOLD`).
