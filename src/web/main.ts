@@ -2,7 +2,8 @@ import { fetchConfig, type PublicConfig } from "./api";
 import { authErrorMessage, initSupabase } from "./auth";
 import { $, $as, showError } from "./dom";
 import { api } from "./api";
-import { clearDocuments, refreshDocuments, setDeleteHandler } from "./documents";
+import { clearDocuments, refreshDocuments, setDeleteHandler, setOpenHandler } from "./documents";
+import { openOriginal, removeOriginal } from "./storage";
 import { uploadFile } from "./upload";
 import { setupChat } from "./chat";
 
@@ -24,11 +25,20 @@ function setupDocuments(): void {
   });
   setDeleteHandler(async (doc) => {
     try {
+      // Xóa bản ghi trước (chunk tự xóa theo), sau đó xóa file gốc trong Storage.
       await api(`/api/documents/${doc.id}`, { method: "DELETE" });
+      if (!(await removeOriginal(doc))) showError("Đã xóa tài liệu, nhưng chưa xóa được file gốc trong Storage.");
     } catch (err) {
       showError(err instanceof Error ? err.message : "Không xóa được tài liệu.");
     }
     await refreshDocuments();
+  });
+  setOpenHandler(async (doc) => {
+    try {
+      await openOriginal(doc);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Không mở được file gốc.");
+    }
   });
 }
 

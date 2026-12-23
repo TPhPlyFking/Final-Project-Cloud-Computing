@@ -1,9 +1,11 @@
-// Tải tài liệu: kiểm tra -> tách chữ theo trang -> tạo tài liệu -> gửi từng lô (có thanh tiến độ) -> đánh dấu ready.
+// Tải tài liệu: kiểm tra -> tách chữ theo trang -> tạo tài liệu -> lưu file gốc (Storage)
+// -> gửi từng lô (có thanh tiến độ) -> đánh dấu ready.
 import { makeBatches, toParts } from "../shared/batching";
 import { LIMITS, fileTypeFromName } from "../shared/limits";
 import { api, ApiError } from "./api";
 import { $, $as, showError } from "./dom";
 import { refreshDocuments } from "./documents";
+import { uploadOriginal } from "./storage";
 import type { DocumentItem } from "./types";
 
 function setProgress(label: string, percent: number | null): void {
@@ -28,7 +30,7 @@ export function checkFile(file: File): string | null {
 
 let busy = false;
 
-export async function uploadFile(file: File, afterCreate?: (doc: DocumentItem) => Promise<void>): Promise<void> {
+export async function uploadFile(file: File): Promise<void> {
   if (busy) return showError("Đang tải một tài liệu khác, vui lòng đợi.");
   const problem = checkFile(file);
   if (problem) return showError(problem);
@@ -50,7 +52,15 @@ export async function uploadFile(file: File, afterCreate?: (doc: DocumentItem) =
 
     doc = (await api<{ document: DocumentItem }>("/api/documents", { method: "POST", body: { title: file.name, file_type: type } })).document;
     await refreshDocuments();
-    if (afterCreate) await afterCreate(doc);
+
+    // Partial failure: lưu file gốc lỗi thì vẫn tiếp tục tạo chỉ mục, chỉ cảnh báo.
+    setProgress("Đang lưu file gốc…", 30);
+    let storageWarning = "";
+    try {
+      await uploadOriginal(doc, file);
+    } catch {
+      storageWarning = `Đã nạp "${file.name}" nhưng chưa lưu được file gốc (vẫn hỏi đáp được).`;
+    }
 
     for (let i = 0; i < batches.length; i++) {
       setProgress(`Đang tạo chỉ mục lô ${i + 1}/${batches.length}…`, 30 + (i / batches.length) * 70);
@@ -59,6 +69,7 @@ export async function uploadFile(file: File, afterCreate?: (doc: DocumentItem) =
     await api(`/api/documents/${doc.id}`, { method: "PATCH", body: { status: "ready" } });
     setProgress("Xong!", 100);
     setTimeout(hideProgress, 1500);
+    if (storageWarning) showError(storageWarning);
   } catch (err) {
     hideProgress();
     if (doc) await api(`/api/documents/${doc.id}`, { method: "PATCH", body: { status: "error" } }).catch(() => undefined);

@@ -65,3 +65,13 @@ Ghi chú: "chạy thật" = đã chạy lệnh và thấy kết quả; "chưa ki
   - `npm run e2e` (2 lần liên tiếp, 23/23 đạt): form đăng nhập, sai mật khẩu báo tiếng Việt, đăng nhập/đăng xuất, CSP có mặt, chặn file .exe, nạp TXT và PDF (pdf.js chạy trong trình duyệt, gửi đúng chữ từng trang), AI không có -> báo lỗi dễ hiểu + tài liệu "lỗi" + vẫn xóa được, hỏi khi AI lỗi -> báo trong khung chat, tên tài liệu chứa HTML hiện thành chữ và không chạy, giao diện điện thoại 1 cột + tab, không lỗi JavaScript. Đã xem ảnh chụp desktop + điện thoại.
   - Rà soát: không có service_role/secret key, không innerHTML, không `any`/`ts-ignore`, không test bị skip, `.dev.vars` không bị commit.
 - Chưa kiểm tra: luồng thành công có AI thật trong trình duyệt (cần `wrangler login` + Supabase thật).
+
+## (g) Lưu file gốc — XONG (Supabase thật: chưa kiểm tra)
+- Migration `20261223000002_storage.sql`: bucket riêng tư `documents` (10 MB, chỉ PDF/TXT/MD), 4 policy trên `storage.objects` cho `authenticated`: thư mục đầu của đường dẫn phải là `auth.uid()`.
+- Đường dẫn: `<user_id>/<document_id>/original.<ext>` (không dùng tên file người dùng trong đường dẫn).
+- Trình duyệt tải file lên bằng phiên đăng nhập (upsert = gửi lại an toàn); lỗi lưu file chỉ cảnh báo, vẫn tạo chỉ mục (partial failure). Nút "Mở" dùng signed URL 60 giây. Xóa: xóa bản ghi trước, sau đó xóa file (cố gắng hết sức, báo nếu không xóa được).
+- Đã chạy thật:
+  - `test/storage-migration.test.ts` (PGlite, schema storage giả lập): bucket riêng tư + giới hạn; ghi vào thư mục người khác bị RLS chặn; chỉ đọc/xóa file của mình; anon bị từ chối.
+  - `npm run check`: 88 test đạt. `npm run e2e`: 26/26 đạt, gồm file gốc lưu đúng `user-a/<id>/original.txt`, nút Mở mở signed URL, xóa tài liệu xóa luôn file.
+- Sửa trong lúc làm: Supabase giả lưu sai content-type khi nhận multipart (làm trình duyệt tải file thay vì mở) -> đọc phần file trong form như Supabase thật.
+- Chưa kiểm tra: Storage thật; tài liệu xóa trong lúc Storage lỗi có thể để lại file mồ côi (đã báo cho người dùng, chưa có dọn dẹp tự động).

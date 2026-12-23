@@ -12,6 +12,11 @@ const STATUS_TEXT: Record<DocumentItem["status"], string> = {
 let documents: DocumentItem[] = [];
 const selected = new Set<string>();
 let onDelete: ((doc: DocumentItem) => Promise<void>) | null = null;
+let onOpen: ((doc: DocumentItem) => Promise<void>) | null = null;
+
+export function setOpenHandler(fn: (doc: DocumentItem) => Promise<void>): void {
+  onOpen = fn;
+}
 
 export function selectedDocumentIds(): string[] {
   return documents.filter((d) => selected.has(d.id) && d.status === "ready").map((d) => d.id);
@@ -43,6 +48,8 @@ export function render(): void {
         del.disabled = false;
       }
     });
+    const open = el("button", { className: "link small", text: "Mở", attrs: { type: "button", "aria-label": `Mở file gốc ${doc.title}` } });
+    open.addEventListener("click", () => void onOpen?.(doc));
     list.append(
       el("li", { className: "doc-item" }, [
         el("label", {}, [
@@ -50,6 +57,7 @@ export function render(): void {
           el("span", { className: "doc-title", text: doc.title, attrs: { title: doc.title } }),
         ]),
         el("span", { className: `badge ${doc.status}`, text: STATUS_TEXT[doc.status] }),
+        open,
         del,
       ]),
     );

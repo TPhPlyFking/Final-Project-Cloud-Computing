@@ -89,6 +89,12 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".doc-item").length === 1, { timeout: 5000 });
   check("TXT: tài liệu vẫn hiện trong danh sách (trạng thái lỗi)", (await text(page, ".doc-item .badge")) === "lỗi");
   check("TXT: đã gửi lô trang 1", pageBatches.some((b) => b.includes('"page":1') && b.includes("Kiến trúc ba lớp")));
+  const objects = (await (await fetch(`${MOCK}/__test/objects`)).json()) as string[];
+  check(
+    "Storage: file gốc lưu tại <user_id>/<document_id>/original.txt",
+    objects.length === 1 && /^user-a\/[0-9a-f-]{36}\/original\.txt$/.test(objects[0] ?? ""),
+    objects.join(","),
+  );
 
   // 6. Tải PDF: pdf.js tách chữ trong trình duyệt, gửi đúng trang
   pageBatches.length = 0;
@@ -126,10 +132,23 @@ try {
   check("không tạo thẻ <img> từ dữ liệu", (await page.$$("#doc-list img")).length === 0);
   check("không chạy script chèn vào", (await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)) === undefined);
 
-  // 9. Xóa vẫn chạy khi AI lỗi
+  // 9. Xóa vẫn chạy khi AI lỗi (tài liệu mới nhất ở đầu danh sách, không có file gốc)
   await page.click(".doc-item button.danger");
   await page.waitForFunction(() => document.querySelectorAll(".doc-item").length === 2, { timeout: 5000 });
   check("xóa tài liệu khi AI lỗi", true);
+
+  // 10. Mở file gốc bằng signed URL, rồi xóa tài liệu TXT -> file gốc bị xóa theo
+  const txtItem = (await page.$$(".doc-item")).at(-1)!;
+  const newTarget = browser.waitForTarget((t) => t.url().includes("/object/sign/documents/user-a/"), { timeout: 5000 });
+  await (await txtItem.$("button.link"))!.click();
+  const signed = await newTarget.catch(() => null);
+  check("Mở: tab mới tới signed URL của file gốc", signed !== null, signed?.url() ?? "");
+  const signedPage = await signed?.page();
+  await signedPage?.close();
+  await (await txtItem.$("button.danger"))!.click();
+  await page.waitForFunction(() => document.querySelectorAll(".doc-item").length === 1, { timeout: 5000 });
+  const left = (await (await fetch(`${MOCK}/__test/objects`)).json()) as string[];
+  check("xóa tài liệu -> xóa file gốc trong Storage", !left.some((p) => p.endsWith("original.txt")), left.join(","));
 
   // 10. Điện thoại: 1 cột + tab
   await page.setViewport({ width: 390, height: 844, isMobile: true });

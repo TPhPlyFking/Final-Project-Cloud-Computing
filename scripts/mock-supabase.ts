@@ -24,8 +24,13 @@ createServer(async (req, res) => {
     fake.docs = [];
     fake.chunks = [];
     fake.calls = [];
+    fake.objects.clear();
     res.writeHead(200, CORS);
     return res.end("ok");
+  }
+  if (req.url === "/__test/objects") {
+    res.writeHead(200, { ...CORS, "content-type": "application/json" });
+    return res.end(JSON.stringify([...fake.objects.keys()]));
   }
   if (req.url === "/__test/ready" && req.method === "POST") {
     fake.docs.forEach((d) => (d.status = "ready"));

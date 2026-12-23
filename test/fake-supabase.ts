@@ -61,6 +61,7 @@ export class FakeSupabase {
   docs: Doc[] = [];
   chunks: Chunk[] = [];
   calls: Call[] = [];
+  objects = new Map<string, { body: ArrayBuffer; contentType: string }>();
   private failures: Failure[] = [];
   private seq = 0;
   users: Record<string, { id: string; email: string }> = {
@@ -110,6 +111,15 @@ export class FakeSupabase {
     }
     if (url.pathname === "/auth/v1/logout") return resp(null, 204);
 
+    // Signed URL: không cần token đăng nhập, chỉ cần token ký.
+    const SIGN = "/storage/v1/object/sign/documents/";
+    if (url.pathname.startsWith(SIGN) && req.method === "GET") {
+      const obj = this.objects.get(decodeURIComponent(url.pathname.slice(SIGN.length)));
+      return obj && url.searchParams.get("token") === "signed"
+        ? new Response(obj.body, { headers: { "content-type": obj.contentType } })
+        : resp({ message: "not found" }, 404);
+    }
+
     const token = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
     const user = this.users[token];
     if (url.pathname === "/auth/v1/user") {
@@ -117,6 +127,36 @@ export class FakeSupabase {
     }
     if (!user) return resp({ message: "JWT invalid" }, 401);
     const uid = user.id;
+
+    // ---- Storage (bucket "documents"): RLS theo thư mục đầu = user id
+    const OBJ = "/storage/v1/object/documents/";
+    const ownPath = (p: string) => p.split("/")[0] === uid;
+    if (url.pathname.startsWith(OBJ) && (req.method === "POST" || req.method === "PUT")) {
+      const path = decodeURIComponent(url.pathname.slice(OBJ.length));
+      if (!ownPath(path)) return resp({ statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }, 400);
+      if (this.objects.has(path) && req.headers.get("x-upsert") !== "true") return resp({ message: "The resource already exists" }, 409);
+      // storage-js gửi File bằng multipart/form-data; Supabase lưu content-type của chính file.
+      let stored = { body: new ArrayBuffer(0), contentType: req.headers.get("content-type") ?? "" };
+      if (stored.contentType.startsWith("multipart/form-data")) {
+        const file = [...(await req.formData()).values()].find((v): v is File => typeof v !== "string");
+        if (file) stored = { body: await file.arrayBuffer(), contentType: file.type };
+      } else {
+        stored.body = await req.arrayBuffer();
+      }
+      this.objects.set(path, stored);
+      return resp({ Id: path, Key: `documents/${path}` });
+    }
+    if (url.pathname.startsWith(SIGN) && req.method === "POST") {
+      const path = decodeURIComponent(url.pathname.slice(SIGN.length));
+      if (!ownPath(path) || !this.objects.has(path)) return resp({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);
+      return resp({ signedURL: `/object/sign/documents/${encodeURIComponent(path).replace(/%2F/g, "/")}?token=signed` });
+    }
+    if (url.pathname === "/storage/v1/object/documents" && req.method === "DELETE") {
+      const { prefixes } = (await req.json()) as { prefixes: string[] };
+      const removed = prefixes.filter((p) => ownPath(p) && this.objects.delete(p));
+      return resp(removed.map((name) => ({ name })));
+    }
+
     const body = req.body ? await req.json() : undefined;
     const idEq = url.searchParams.get("id")?.replace(/^eq\./, "");
 
