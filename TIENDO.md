@@ -54,3 +54,14 @@ Ghi chú: "chạy thật" = đã chạy lệnh và thấy kết quả; "chưa ki
 - Web: câu trả lời dựng bằng text node + nút [n]; bấm [n] làm nổi bật nguồn (điện thoại: chuyển sang tab Nguồn).
 - Đã chạy thật: `npm run check` 77 test (citations 9, ask 10): trích dẫn đúng file/trang/nguyên văn, bỏ trích dẫn bịa, không gọi LLM khi dưới ngưỡng, chỉ tìm trong tài liệu được chọn, RLS chặn tài liệu người khác, LLM lỗi -> 503 không gửi lại, model lấy từ biến cấu hình. `wrangler dev --env offline`: `/api/ask` -> 503 AI_UNAVAILABLE dễ hiểu, câu hỏi trống -> 400.
 - Chưa kiểm tra: chất lượng trả lời và việc LLM có tuân thủ định dạng [n] hay không (cần model thật); ngưỡng 0,45 cho bge-m3 là giá trị khởi đầu, cần chỉnh theo dữ liệu thật (biến `MATCH_THRESHOLD`).
+
+## (f) Xử lý lỗi, test — XONG
+- `test/retry.test.ts`: tối đa 3 lần, chờ 500 ms rồi 1000 ms, lỗi không tạm thời không gửi lại, timeout.
+- Header bảo mật: `src/web/public/_headers` (CSP, nosniff, X-Frame-Options, Referrer-Policy) cho static assets; API trả `nosniff` + `no-store`.
+- Sửa lỗi phát hiện khi chạy E2E: báo lỗi nạp tài liệu trước khi danh sách cập nhật trạng thái "lỗi" (`upload.ts`).
+- E2E trình duyệt thật: `scripts/e2e-browser.ts` (puppeteer-core + Edge headless) với `npm run mock:supabase` + `npm run dev:mock`.
+- Đã chạy thật:
+  - `npm run check`: tsc 4 project + 83 test vitest + vite build: đạt.
+  - `npm run e2e` (2 lần liên tiếp, 23/23 đạt): form đăng nhập, sai mật khẩu báo tiếng Việt, đăng nhập/đăng xuất, CSP có mặt, chặn file .exe, nạp TXT và PDF (pdf.js chạy trong trình duyệt, gửi đúng chữ từng trang), AI không có -> báo lỗi dễ hiểu + tài liệu "lỗi" + vẫn xóa được, hỏi khi AI lỗi -> báo trong khung chat, tên tài liệu chứa HTML hiện thành chữ và không chạy, giao diện điện thoại 1 cột + tab, không lỗi JavaScript. Đã xem ảnh chụp desktop + điện thoại.
+  - Rà soát: không có service_role/secret key, không innerHTML, không `any`/`ts-ignore`, không test bị skip, `.dev.vars` không bị commit.
+- Chưa kiểm tra: luồng thành công có AI thật trong trình duyệt (cần `wrangler login` + Supabase thật).

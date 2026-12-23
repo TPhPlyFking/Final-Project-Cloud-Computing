@@ -1,0 +1,7 @@
+# localhost/127.0.0.1 trong connect-src chỉ để chạy với Supabase local/giả khi phát triển.
+# Header bảo mật cho static assets (Cloudflare Workers Static Assets đọc file _headers).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'

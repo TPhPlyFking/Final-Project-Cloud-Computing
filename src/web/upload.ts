@@ -63,9 +63,11 @@ export async function uploadFile(file: File, afterCreate?: (doc: DocumentItem) =
     hideProgress();
     if (doc) await api(`/api/documents/${doc.id}`, { method: "PATCH", body: { status: "error" } }).catch(() => undefined);
     const msg = err instanceof ApiError || err instanceof Error ? err.message : "Tải tài liệu thất bại.";
+    await refreshDocuments(); // cập nhật trạng thái "lỗi" trước khi báo
     showError(`Không nạp được "${file.name}": ${msg}`);
+    return;
   } finally {
     busy = false;
-    await refreshDocuments();
   }
+  await refreshDocuments();
 }

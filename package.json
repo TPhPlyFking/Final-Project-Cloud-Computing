@@ -7,19 +7,21 @@
     "dev": "npm run build && wrangler dev",
     "dev:web": "vite",
     "types": "wrangler types",
-    "typecheck": "tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "typecheck": "tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.test.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
     "deploy": "npm run build && wrangler deploy",
     "dev:offline": "npm run build && wrangler dev --env offline",
     "mock:supabase": "node scripts/mock-supabase.ts",
-    "dev:mock": "npm run build && wrangler dev --env offline --var SUPABASE_URL:http://127.0.0.1:18321 --var SUPABASE_PUBLISHABLE_KEY:sb_publishable_mock"
+    "dev:mock": "npm run build && wrangler dev --env offline --var SUPABASE_URL:http://127.0.0.1:18321 --var SUPABASE_PUBLISHABLE_KEY:sb_publishable_mock",
+    "e2e": "node scripts/e2e-browser.ts"
   },
   "type": "module",
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@electric-sql/pglite-pgvector": "^0.2.0",
     "@types/node": "^26.6.12",
+    "puppeteer-core": "^26.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",

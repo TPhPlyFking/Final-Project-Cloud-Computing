@@ -1,0 +1,159 @@
+// Kiểm thử giao diện end-to-end bằng Edge/Chrome headless (puppeteer-core).
+// Cần chạy trước: `npm run mock:supabase` và `npm run dev:mock` (wrangler dev, KHÔNG có Workers AI).
+// Chạy: npm run e2e   (hoặc node scripts/e2e-browser.ts <đường-dẫn-trình-duyệt>)
+// Kịch bản kiểm tra partial failure: không có AI -> nạp/hỏi báo lỗi dễ hiểu, vẫn xem và xóa được tài liệu.
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import puppeteer, { type Page } from "puppeteer-core";
+import { makePdf } from "../test/pdf-fixture.ts";
+
+const APP = process.env.APP_URL ?? "http://localhost:8787";
+const MOCK = process.env.MOCK_URL ?? "http://127.0.0.1:18321";
+const BROWSERS = [
+  process.argv[2],
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "/usr/bin/google-chrome",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].filter((p): p is string => Boolean(p));
+const executablePath = BROWSERS.find((p) => existsSync(p));
+if (!executablePath) throw new Error("Không tìm thấy Edge/Chrome");
+
+const shots = process.env.SHOT_DIR ?? mkdtempSync(join(tmpdir(), "e2e-"));
+let failures = 0;
+function check(name: string, ok: boolean, detail = ""): void {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures++;
+}
+const text = (page: Page, sel: string) => page.$eval(sel, (e) => e.textContent ?? "");
+const visible = (page: Page, sel: string) =>
+  page.$eval(sel, (e) => !(e as HTMLElement).hidden && getComputedStyle(e).display !== "none");
+
+const dir = mkdtempSync(join(tmpdir(), "e2e-files-"));
+const txtPath = join(dir, "ghi-chu.txt");
+writeFileSync(txtPath, "Kiến trúc ba lớp gồm giao diện, xử lý và dữ liệu.\n\nServerless tính tiền theo yêu cầu.");
+const pdfPath = join(dir, "bai-giang.pdf");
+writeFileSync(pdfPath, makePdf([["Cloud computing page one"], ["Serverless page two"]]));
+const badPath = join(dir, "virus.exe");
+writeFileSync(badPath, "MZ");
+
+await fetch(`${MOCK}/__test/reset`, { method: "POST" });
+const browser = await puppeteer.launch({ executablePath, headless: true, args: ["--no-first-run"] });
+try {
+  const page = await browser.newPage();
+  const consoleErrors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") consoleErrors.push(m.text());
+  });
+  page.on("pageerror", (e) => consoleErrors.push(String(e)));
+  page.on("dialog", (d) => void d.accept());
+  const pageBatches: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/pages") && r.method() === "POST") pageBatches.push(r.postData() ?? "");
+  });
+  await page.setViewport({ width: 1280, height: 800 });
+
+  // 1. Trang đăng nhập + header bảo mật
+  const first = await page.goto(APP, { waitUntil: "networkidle0" });
+  check("hiện form đăng nhập", await visible(page, "#auth-view"));
+  check("có header Content-Security-Policy", (first?.headers()["content-security-policy"] ?? "").includes("default-src 'self'"));
+
+  // 2. Sai mật khẩu -> thông báo tiếng Việt
+  await page.type("#auth-email", "a@example.com");
+  await page.type("#auth-password", "saimatkhau");
+  await page.click("#login-btn");
+  await page.waitForFunction(() => document.querySelector("#auth-message")?.textContent?.includes("không đúng"), { timeout: 5000 });
+  check("sai mật khẩu -> báo lỗi dễ hiểu", true);
+
+  // 3. Đăng nhập đúng
+  await page.$eval("#auth-password", (e) => ((e as HTMLInputElement).value = ""));
+  await page.type("#auth-password", "matkhau123");
+  await page.click("#login-btn");
+  await page.waitForSelector("#app-view:not([hidden])", { timeout: 5000 });
+  check("đăng nhập -> vào giao diện 3 cột", await visible(page, "#app-view"));
+  check("hiện email người dùng", (await text(page, "#user-email")) === "a@example.com");
+
+  // 4. File sai loại bị chặn ở trình duyệt
+  const input = await page.$("input#file-input");
+  if (!input) throw new Error("thiếu #file-input");
+  await input.uploadFile(badPath);
+  await page.waitForSelector("#global-error:not([hidden])", { timeout: 3000 });
+  check("chặn file .exe", (await text(page, "#global-error")).includes("Chỉ hỗ trợ"));
+
+  // 5. Tải TXT: không có AI -> báo lỗi dễ hiểu, tài liệu ở trạng thái lỗi
+  await input.uploadFile(txtPath);
+  await page.waitForFunction(() => document.querySelector("#global-error")?.textContent?.includes("ghi-chu.txt"), { timeout: 15000 });
+  const err1 = await text(page, "#global-error");
+  check("TXT: báo AI không khả dụng", err1.includes("Dịch vụ AI"), err1);
+  await page.waitForFunction(() => document.querySelectorAll(".doc-item").length === 1, { timeout: 5000 });
+  check("TXT: tài liệu vẫn hiện trong danh sách (trạng thái lỗi)", (await text(page, ".doc-item .badge")) === "lỗi");
+  check("TXT: đã gửi lô trang 1", pageBatches.some((b) => b.includes('"page":1') && b.includes("Kiến trúc ba lớp")));
+
+  // 6. Tải PDF: pdf.js tách chữ trong trình duyệt, gửi đúng trang
+  pageBatches.length = 0;
+  await input.uploadFile(pdfPath);
+  await page.waitForFunction(() => document.querySelector("#global-error")?.textContent?.includes("bai-giang.pdf"), { timeout: 20000 });
+  const pdfBatch = pageBatches.join("\n");
+  check("PDF: pdf.js tách chữ trang 1", /"page":1[^}]*Cloud computing page one/.test(pdfBatch), pdfBatch.slice(0, 160));
+  check("PDF: pdf.js tách chữ trang 2", /"page":2[^}]*Serverless page two/.test(pdfBatch));
+  const badges = await page.$$eval(".doc-item .badge", (els) => els.map((e) => e.textContent));
+  check("PDF: khi báo lỗi, danh sách đã cập nhật trạng thái 'lỗi'", badges.every((b) => b === "lỗi"), badges.join(","));
+  await page.screenshot({ path: join(shots, "desktop.png") });
+
+  // 7. Hỏi khi AI lỗi: đánh dấu tài liệu ready (endpoint test của mock), hỏi -> lỗi dễ hiểu
+  await fetch(`${MOCK}/__test/ready`, { method: "POST" });
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForFunction(() => document.querySelectorAll(".doc-item .badge.ready").length === 2, { timeout: 5000 });
+  await page.type("#question", "Kiến trúc ba lớp gồm gì?");
+  await page.click("#ask-btn");
+  await page.waitForFunction(() => document.querySelector(".msg.bot.error")?.textContent?.includes("Dịch vụ AI"), { timeout: 15000 });
+  check("hỏi khi AI lỗi -> thông báo dễ hiểu trong khung chat", true);
+  check("câu hỏi hiển thị đúng", (await text(page, ".msg.user")) === "Kiến trúc ba lớp gồm gì?");
+
+  // 8. Hiển thị an toàn: tên tài liệu chứa HTML phải hiện thành chữ, không chạy
+  const token = await (await fetch(`${MOCK}/__test/token/a`)).text();
+  const evil = '<img src=x onerror="window.__xss=1">.txt';
+  await fetch(`${APP}/api/documents`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ title: evil, file_type: "txt" }),
+  });
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForFunction(() => document.querySelectorAll(".doc-item").length === 3, { timeout: 5000 });
+  const titles = await page.$$eval(".doc-title", (els) => els.map((e) => e.textContent));
+  check("tên chứa HTML hiện thành chữ", titles.includes(evil));
+  check("không tạo thẻ <img> từ dữ liệu", (await page.$$("#doc-list img")).length === 0);
+  check("không chạy script chèn vào", (await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)) === undefined);
+
+  // 9. Xóa vẫn chạy khi AI lỗi
+  await page.click(".doc-item button.danger");
+  await page.waitForFunction(() => document.querySelectorAll(".doc-item").length === 2, { timeout: 5000 });
+  check("xóa tài liệu khi AI lỗi", true);
+
+  // 10. Điện thoại: 1 cột + tab
+  await page.setViewport({ width: 390, height: 844, isMobile: true });
+  check("điện thoại: hiện thanh tab", await visible(page, ".tabs"));
+  check("điện thoại: chỉ hiện cột tài liệu", (await visible(page, "#col-docs")) && !(await visible(page, "#col-chat")));
+  await page.click('.tabs button[data-tab="chat"]');
+  check("điện thoại: chuyển sang tab hỏi đáp", (await visible(page, "#col-chat")) && !(await visible(page, "#col-docs")));
+  await page.screenshot({ path: join(shots, "mobile.png") });
+
+  // 11. Đăng xuất
+  await page.setViewport({ width: 1280, height: 800 });
+  await page.click("#logout-btn");
+  await page.waitForSelector("#auth-view:not([hidden])", { timeout: 5000 });
+  check("đăng xuất -> về form đăng nhập", true);
+
+  // Lỗi mạng 4xx/5xx là chủ đích của kịch bản (AI lỗi, sai mật khẩu); chỉ tính lỗi JavaScript khác.
+  const relevantErrors = consoleErrors.filter((e) => !/Failed to load resource|status of (4|5)\d\d/.test(e));
+  check("không có lỗi JavaScript", relevantErrors.length === 0, relevantErrors.join(" | ").slice(0, 300));
+} catch (err) {
+  failures++;
+  console.log("FAIL  ngoại lệ:", err instanceof Error ? err.message : err);
+} finally {
+  await browser.close();
+  console.log(`\nẢnh chụp: ${shots}`);
+  console.log(failures === 0 ? "TẤT CẢ ĐẠT" : `${failures} kiểm tra KHÔNG đạt`);
+  process.exitCode = failures === 0 ? 0 : 1;
+}

@@ -5,10 +5,15 @@ export let SUPABASE_URL = "https://test.supabase.co";
 export function setFakeUrl(url: string): void {
   SUPABASE_URL = url;
 }
-export const TOKEN_A = "header.userA.sig";
-export const TOKEN_B = "header.userB.sig";
 export const USER_A = "user-a";
 export const USER_B = "user-b";
+const b64url = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+/** Token dạng JWT (không ký thật) để supabase-js ở trình duyệt đọc được như token thật. */
+const fakeJwt = (sub: string, email: string) =>
+  `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ sub, email, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.fakesig`;
+export const TOKEN_A = fakeJwt(USER_A, "a@example.com");
+export const TOKEN_B = fakeJwt(USER_B, "b@example.com");
+export const FAKE_PASSWORD = "matkhau123";
 
 interface Doc {
   id: string;
@@ -85,6 +90,25 @@ export class FakeSupabase {
       return resp({ message: "injected" }, f.status);
     }
     if (url.origin !== SUPABASE_URL) return resp({ message: "unknown host" }, 404);
+
+    if (url.pathname === "/auth/v1/token" && req.method === "POST") {
+      const b = (await req.json()) as { email?: string; password?: string };
+      const entry = Object.entries(this.users).find(([, u]) => u.email === b.email);
+      if (!entry || b.password !== FAKE_PASSWORD) {
+        return resp({ error: "invalid_grant", error_description: "Invalid login credentials", msg: "Invalid login credentials" }, 400);
+      }
+      const [accessToken, u] = entry;
+      const now = Math.floor(Date.now() / 1000);
+      return resp({
+        access_token: accessToken,
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: now + 3600,
+        refresh_token: `refresh-${u.id}`,
+        user: { id: u.id, email: u.email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-12-01T00:00:00Z" },
+      });
+    }
+    if (url.pathname === "/auth/v1/logout") return resp(null, 204);
 
     const token = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
     const user = this.users[token];
