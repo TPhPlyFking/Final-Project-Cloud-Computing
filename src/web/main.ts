@@ -1,7 +1,9 @@
 import { fetchConfig, type PublicConfig } from "./api";
 import { authErrorMessage, initSupabase } from "./auth";
 import { $, $as, showError } from "./dom";
-import { clearDocuments, refreshDocuments } from "./documents";
+import { api } from "./api";
+import { clearDocuments, refreshDocuments, setDeleteHandler } from "./documents";
+import { uploadFile } from "./upload";
 
 let config: PublicConfig;
 
@@ -10,6 +12,23 @@ function showView(loggedIn: boolean, email?: string): void {
   $("app-view").hidden = !loggedIn;
   $("logout-btn").hidden = !loggedIn;
   $("user-email").textContent = loggedIn ? (email ?? "") : "";
+}
+
+function setupDocuments(): void {
+  const input = $as("file-input", HTMLInputElement);
+  input.addEventListener("change", () => {
+    const file = input.files?.[0];
+    input.value = "";
+    if (file) void uploadFile(file);
+  });
+  setDeleteHandler(async (doc) => {
+    try {
+      await api(`/api/documents/${doc.id}`, { method: "DELETE" });
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Không xóa được tài liệu.");
+    }
+    await refreshDocuments();
+  });
 }
 
 function setupTabs(): void {
@@ -28,6 +47,7 @@ export function switchTab(tab: "docs" | "chat" | "sources"): void {
 
 async function start(): Promise<void> {
   setupTabs();
+  setupDocuments();
   try {
     config = await fetchConfig();
   } catch {

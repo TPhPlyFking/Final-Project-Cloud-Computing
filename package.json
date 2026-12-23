@@ -11,7 +11,9 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
     "deploy": "npm run build && wrangler deploy",
-    "dev:offline": "npm run build && wrangler dev --env offline"
+    "dev:offline": "npm run build && wrangler dev --env offline",
+    "mock:supabase": "node scripts/mock-supabase.ts",
+    "dev:mock": "npm run build && wrangler dev --env offline --var SUPABASE_URL:http://127.0.0.1:18321 --var SUPABASE_PUBLISHABLE_KEY:sb_publishable_mock"
   },
   "type": "module",
   "devDependencies": {

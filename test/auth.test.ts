@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleRequest } from "../src/worker/index";
 import { FakeSupabase, TOKEN_A, TOKEN_B } from "./fake-supabase";
-import { makeEnv } from "./helpers";
+import { installFake, makeEnv } from "./helpers";
 
 let fake: FakeSupabase;
 beforeEach(() => {
   fake = new FakeSupabase();
-  fake.install();
+  installFake(fake);
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });

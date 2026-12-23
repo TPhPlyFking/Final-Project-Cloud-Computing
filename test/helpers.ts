@@ -1,5 +1,11 @@
 import { vi } from "vitest";
 import type { AiBinding, AppEnv } from "../src/worker/config";
+import type { FakeSupabase } from "./fake-supabase";
+
+/** Thay global fetch bằng Supabase giả. */
+export function installFake(fake: FakeSupabase): void {
+  vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => fake.handle(new Request(input, init))));
+}
 
 export function makeEnv(overrides: Partial<AppEnv> = {}): AppEnv {
   const ai: AiBinding = { run: vi.fn(async () => ({})) };

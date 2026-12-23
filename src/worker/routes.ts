@@ -1,7 +1,11 @@
-import { LIMITS } from "../shared/limits";
+import { CHUNK_INDEX_STRIDE, LIMITS } from "../shared/limits";
+import { embedTexts } from "./ai";
+import { chunkText } from "./chunk";
+import type { ChunkInsert } from "./db";
 import { authenticate, extractBearer, type AuthContext } from "./auth";
 import { readConfig, readModelConfig, type AppConfig, type AppEnv } from "./config";
 import { AppError, json } from "./errors";
+import { assertUuid, parseCreateDocument, parsePagesBatch, parseStatus, readJson } from "./validate";
 
 export interface RouteContext {
   request: Request;
@@ -61,6 +65,59 @@ add("GET", "/api/me", async (ctx) => {
 add("GET", "/api/documents", async (ctx) => {
   const { db } = await authed(ctx);
   return json({ documents: await db.listDocuments() });
+});
+
+add("POST", "/api/documents", async (ctx) => {
+  const { db } = await authed(ctx);
+  const input = parseCreateDocument(await readJson(ctx.request));
+  return json({ document: await db.createDocument(input) }, 201);
+});
+
+/**
+ * Nạp một lô trang: cắt đoạn -> sinh embedding cho cả lô trong MỘT lời gọi -> upsert.
+ * Gửi lại cùng lô là an toàn nhờ khóa duy nhất (document_id, page, chunk_index).
+ */
+add("POST", "/api/documents/:id/pages", async (ctx) => {
+  const { db, config } = await authed(ctx);
+  const id = assertUuid(ctx.params.id, "Mã tài liệu");
+  const pages = parsePagesBatch(await readJson(ctx.request));
+  const doc = await db.getDocument(id);
+  if (!doc) throw new AppError(404, "NOT_FOUND", "Không tìm thấy tài liệu.");
+
+  const rows: Omit<ChunkInsert, "embedding">[] = [];
+  for (const p of pages) {
+    chunkText(p.text, config.chunk).forEach((content, i) => {
+      rows.push({ document_id: id, page: p.page, chunk_index: p.part * CHUNK_INDEX_STRIDE + i, content });
+    });
+  }
+  if (rows.length === 0) return json({ chunks: 0 });
+
+  let embeddings: number[][];
+  try {
+    embeddings = await embedTexts(ctx.env.AI, config.embeddingModel, rows.map((r) => r.content));
+  } catch (err) {
+    // Partial failure: AI lỗi thì đánh dấu tài liệu "error" (cố gắng hết sức), dữ liệu khác không ảnh hưởng.
+    await db.updateDocumentStatus(id, "error").catch(() => undefined);
+    throw err;
+  }
+  await db.upsertChunks(rows.map((r, i) => ({ ...r, embedding: embeddings[i]! })));
+  return json({ chunks: rows.length });
+});
+
+add("PATCH", "/api/documents/:id", async (ctx) => {
+  const { db } = await authed(ctx);
+  const id = assertUuid(ctx.params.id, "Mã tài liệu");
+  const status = parseStatus(await readJson(ctx.request));
+  if (!(await db.updateDocumentStatus(id, status))) throw new AppError(404, "NOT_FOUND", "Không tìm thấy tài liệu.");
+  return json({ id, status });
+});
+
+/** Xóa chỉ cần database, không cần AI: vẫn chạy khi Workers AI lỗi. */
+add("DELETE", "/api/documents/:id", async (ctx) => {
+  const { db } = await authed(ctx);
+  const id = assertUuid(ctx.params.id, "Mã tài liệu");
+  if (!(await db.deleteDocument(id))) throw new AppError(404, "NOT_FOUND", "Không tìm thấy tài liệu.");
+  return json({ id, deleted: true });
 });
 
 export async function route(request: Request, env: AppEnv): Promise<Response> {

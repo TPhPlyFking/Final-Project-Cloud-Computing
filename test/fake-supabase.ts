@@ -1,9 +1,10 @@
 // Supabase giả trong bộ nhớ, thay cho global fetch khi test.
 // Mô phỏng: /auth/v1/user, PostgREST cho documents/chunks, RPC match_documents,
 // và quy tắc "chỉ chủ sở hữu" giống RLS. Có thể tiêm lỗi để test retry/partial failure.
-import { vi } from "vitest";
-
-export const SUPABASE_URL = "https://test.supabase.co";
+export let SUPABASE_URL = "https://test.supabase.co";
+export function setFakeUrl(url: string): void {
+  SUPABASE_URL = url;
+}
 export const TOKEN_A = "header.userA.sig";
 export const TOKEN_B = "header.userB.sig";
 export const USER_A = "user-a";
@@ -67,15 +68,11 @@ export class FakeSupabase {
     this.failures.push({ match, status, times });
   }
 
-  install(): void {
-    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => this.handle(new Request(input, init))));
-  }
-
   callsTo(fragment: string): Call[] {
     return this.calls.filter((c) => c.path.includes(fragment));
   }
 
-  private async handle(req: Request): Promise<Response> {
+  async handle(req: Request): Promise<Response> {
     const url = new URL(req.url);
     const headers: Record<string, string> = {};
     req.headers.forEach((v, k) => (headers[k] = v));

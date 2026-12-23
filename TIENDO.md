@@ -31,3 +31,13 @@ Ghi chú: "chạy thật" = đã chạy lệnh và thấy kết quả; "chưa ki
   - `test/auth.test.ts` (Supabase giả trong bộ nhớ): thiếu/sai token -> 401 không gọi Supabase; chỉ gửi publishable key; mỗi người chỉ thấy tài liệu của mình; thiếu cấu hình -> CONFIG_MISSING nhưng health vẫn chạy.
   - `npm run check` đạt (20 test). `wrangler dev --env offline`: `/api/documents` không token -> 401.
 - Chưa kiểm tra: migration trên Supabase thật (PGlite không phải Supabase: schema auth/roles là bản giả); đăng nhập thật; giao diện chưa xem trên trình duyệt thật.
+
+## (c) Nạp TXT/MD — XONG (đường có AI thật: chưa kiểm tra)
+- Worker: `chunk.ts` (800–1000 ký tự, chồng 150, cấu hình qua biến môi trường, cắt ở đoạn văn/câu/từ), `validate.ts` (giới hạn số trang/lô, ký tự/phần, ký tự/lô, độ dài tên, uuid, thân JSON ≤ 512 KB), `ai.ts` (embedding cả lô trong 1 lời gọi, timeout 20 s, retry 3 lần 0,5 s/1 s; kiểm tra đủ 1024 chiều).
+- API: `POST /api/documents`, `POST /api/documents/:id/pages`, `PATCH /api/documents/:id`, `DELETE /api/documents/:id`.
+- TXT/MD dài = "trang 1" gồm nhiều phần; `chunk_index = part*100 + i` để khóa upsert không trùng.
+- Web: kiểm tra loại/dung lượng file, tách phần + chia lô (`src/shared/batching.ts`), thanh tiến độ, đánh dấu ready/error.
+- Đã chạy thật:
+  - `npm run check`: 54 test đạt (chunk 10, validate 6, batching 4, documents 14, ...): 1 lời gọi embedding/lô, idempotent khi gửi lại, AI lỗi 2 lần rồi thành công, AI hỏng hẳn -> 503 + status error + vẫn xem/xóa được, DB 503 -> gửi lại, tạo tài liệu KHÔNG gửi lại, chặn truy cập chéo.
+  - End-to-end qua `wrangler dev --env offline` + Supabase giả (`npm run mock:supabase`, `scripts/smoke-api.sh`): tạo/list/xóa chạy; nạp lô -> 503 AI_UNAVAILABLE dễ hiểu và tài liệu chuyển `error`; người B không thấy/không xóa được tài liệu của A. Khi Supabase không phản hồi (cổng sai) -> 503 DB_UNAVAILABLE sau 3 lần thử.
+- Chưa kiểm tra: embedding thật bằng Workers AI (cần `wrangler login`), số chiều thật, CPU thật mỗi lô (giới hạn 10 ms) – cần đo sau khi có tài khoản; giao diện tải file trên trình duyệt thật.
