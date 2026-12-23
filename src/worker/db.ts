@@ -1,0 +1,206 @@
+// Lớp dữ liệu: gọi Supabase (PostgREST + Auth) qua HTTP bằng token của NGƯỜI ĐĂNG NHẬP.
+// Header: apikey = publishable key, Authorization = Bearer <access token của người dùng>.
+// => Mọi truy vấn chạy dưới vai trò `authenticated` và bị RLS giới hạn. Không dùng service_role.
+import { AppError } from "./errors";
+import { TransientError, withRetry } from "./retry";
+import type { FileType } from "../shared/limits";
+
+export const DB_TIMEOUT_MS = 8000;
+
+export type DocumentStatus = "processing" | "ready" | "error";
+
+export interface DocumentRow {
+  id: string;
+  title: string;
+  file_type: FileType;
+  status: DocumentStatus;
+  created_at: string;
+}
+
+export interface ChunkInsert {
+  document_id: string;
+  page: number;
+  chunk_index: number;
+  content: string;
+  embedding: number[];
+}
+
+export interface MatchRow {
+  id: number;
+  document_id: string;
+  title: string;
+  page: number;
+  chunk_index: number;
+  content: string;
+  similarity: number;
+}
+
+export interface SupabaseUser {
+  id: string;
+  email?: string;
+}
+
+interface RequestOptions {
+  method: "GET" | "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+  prefer?: string;
+  /** true chỉ khi thao tác idempotent (đọc, upsert theo khóa, PATCH đặt giá trị, DELETE theo id). */
+  retry: boolean;
+}
+
+export class SupabaseClient {
+  constructor(
+    private readonly url: string,
+    private readonly publishableKey: string,
+    private readonly accessToken: string,
+  ) {}
+
+  private async once(path: string, opts: RequestOptions): Promise<Response> {
+    const headers: Record<string, string> = {
+      apikey: this.publishableKey,
+      authorization: `Bearer ${this.accessToken}`,
+      accept: "application/json",
+    };
+    if (opts.body !== undefined) headers["content-type"] = "application/json";
+    if (opts.prefer) headers["prefer"] = opts.prefer;
+    let res: Response;
+    try {
+      res = await fetch(`${this.url}${path}`, {
+        method: opts.method,
+        headers,
+        body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+        signal: AbortSignal.timeout(DB_TIMEOUT_MS),
+      });
+    } catch (err) {
+      // Lỗi mạng hoặc quá thời gian: lỗi tạm thời.
+      const name = err instanceof Error ? err.name : "Error";
+      throw new TransientError(`Supabase không phản hồi (${name})`);
+    }
+    if (res.status >= 500 || res.status === 429) {
+      throw new TransientError(`Supabase trả ${res.status}`, res.status);
+    }
+    return res;
+  }
+
+  private async request<T>(path: string, opts: RequestOptions): Promise<T | null> {
+    let res: Response;
+    try {
+      res = opts.retry ? await withRetry(() => this.once(path, opts)) : await this.once(path, opts);
+    } catch (err) {
+      if (err instanceof TransientError) {
+        throw new AppError(503, "DB_UNAVAILABLE", "Cơ sở dữ liệu tạm thời không phản hồi. Vui lòng thử lại sau ít phút.");
+      }
+      throw err;
+    }
+    if (res.status === 401) {
+      throw new AppError(401, "UNAUTHORIZED", "Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.");
+    }
+    if (res.status === 403) throw new AppError(403, "FORBIDDEN", "Bạn không có quyền với dữ liệu này.");
+    if (!res.ok) {
+      // Không đưa chi tiết lỗi SQL ra ngoài; chỉ giữ mã để log.
+      throw new AppError(502, "INTERNAL", `Truy vấn cơ sở dữ liệu thất bại (HTTP ${res.status}).`);
+    }
+    if (res.status === 204) return null;
+    const text = await res.text();
+    return text ? (JSON.parse(text) as T) : null;
+  }
+
+  // ---------------------------------------------------------------- Auth
+  async getUser(): Promise<SupabaseUser> {
+    let user: SupabaseUser | null;
+    try {
+      user = await this.request<SupabaseUser>("/auth/v1/user", { method: "GET", retry: true });
+    } catch (err) {
+      // Supabase Auth có thể trả 401 hoặc 403 cho token sai/hết hạn: đều coi là chưa đăng nhập.
+      if (err instanceof AppError && err.code === "FORBIDDEN") {
+        throw new AppError(401, "UNAUTHORIZED", "Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.");
+      }
+      throw err;
+    }
+    if (!user?.id) throw new AppError(401, "UNAUTHORIZED", "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+    return { id: user.id, email: user.email };
+  }
+
+  // ----------------------------------------------------------- documents
+  async listDocuments(): Promise<DocumentRow[]> {
+    const rows = await this.request<DocumentRow[]>(
+      "/rest/v1/documents?select=id,title,file_type,status,created_at&order=created_at.desc",
+      { method: "GET", retry: true },
+    );
+    return rows ?? [];
+  }
+
+  async getDocument(id: string): Promise<DocumentRow | null> {
+    const rows = await this.request<DocumentRow[]>(
+      `/rest/v1/documents?select=id,title,file_type,status,created_at&id=eq.${encodeURIComponent(id)}`,
+      { method: "GET", retry: true },
+    );
+    return rows?.[0] ?? null;
+  }
+
+  /** Tạo mới KHÔNG idempotent (mỗi lần gọi sinh một id) -> không gửi lại tự động. */
+  async createDocument(input: { title: string; file_type: FileType }): Promise<DocumentRow> {
+    const rows = await this.request<DocumentRow[]>("/rest/v1/documents?select=id,title,file_type,status,created_at", {
+      method: "POST",
+      body: input,
+      prefer: "return=representation",
+      retry: false,
+    });
+    const row = rows?.[0];
+    if (!row) throw new AppError(502, "INTERNAL", "Không tạo được tài liệu.");
+    return row;
+  }
+
+  /** Đặt trạng thái là idempotent (gửi lại vẫn cùng kết quả). */
+  async updateDocumentStatus(id: string, status: DocumentStatus): Promise<boolean> {
+    const rows = await this.request<{ id: string }[]>(`/rest/v1/documents?id=eq.${encodeURIComponent(id)}&select=id`, {
+      method: "PATCH",
+      body: { status },
+      prefer: "return=representation",
+      retry: true,
+    });
+    return (rows?.length ?? 0) > 0;
+  }
+
+  /** Xóa theo id là idempotent. Chunk bị xóa theo nhờ ON DELETE CASCADE. */
+  async deleteDocument(id: string): Promise<boolean> {
+    const rows = await this.request<{ id: string }[]>(`/rest/v1/documents?id=eq.${encodeURIComponent(id)}&select=id`, {
+      method: "DELETE",
+      prefer: "return=representation",
+      retry: true,
+    });
+    return (rows?.length ?? 0) > 0;
+  }
+
+  // -------------------------------------------------------------- chunks
+  /** Upsert theo (document_id, page, chunk_index): idempotent -> được gửi lại. */
+  async upsertChunks(rows: ChunkInsert[]): Promise<void> {
+    if (rows.length === 0) return;
+    await this.request("/rest/v1/chunks?on_conflict=document_id,page,chunk_index", {
+      method: "POST",
+      body: rows,
+      prefer: "resolution=merge-duplicates,return=minimal",
+      retry: true,
+    });
+  }
+
+  /** RPC chỉ đọc (STABLE) -> được gửi lại. */
+  async matchDocuments(params: {
+    embedding: number[];
+    documentIds: string[];
+    threshold: number;
+    count: number;
+  }): Promise<MatchRow[]> {
+    const rows = await this.request<MatchRow[]>("/rest/v1/rpc/match_documents", {
+      method: "POST",
+      body: {
+        query_embedding: params.embedding,
+        document_ids: params.documentIds,
+        match_threshold: params.threshold,
+        match_count: params.count,
+      },
+      retry: true,
+    });
+    return rows ?? [];
+  }
+}

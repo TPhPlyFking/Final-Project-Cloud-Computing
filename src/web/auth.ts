@@ -1,0 +1,31 @@
+// Đăng nhập bằng Supabase Auth (email + mật khẩu) ngay ở trình duyệt, chỉ dùng publishable key.
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+let client: SupabaseClient | null = null;
+
+export function initSupabase(url: string, publishableKey: string): SupabaseClient {
+  client = createClient(url, publishableKey);
+  return client;
+}
+
+export function supabase(): SupabaseClient {
+  if (!client) throw new Error("Supabase chưa được khởi tạo");
+  return client;
+}
+
+export async function getAccessToken(): Promise<string | null> {
+  if (!client) return null;
+  const { data } = await client.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+/** Đổi thông báo lỗi Supabase Auth sang tiếng Việt dễ hiểu. */
+export function authErrorMessage(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) return "Email hoặc mật khẩu không đúng.";
+  if (m.includes("email not confirmed")) return "Email chưa được xác nhận. Hãy mở thư xác nhận trong hộp thư.";
+  if (m.includes("already registered")) return "Email này đã có tài khoản.";
+  if (m.includes("password")) return "Mật khẩu chưa đạt yêu cầu (tối thiểu 6 ký tự).";
+  if (m.includes("rate limit")) return "Thao tác quá nhiều lần, vui lòng đợi rồi thử lại.";
+  return "Không đăng nhập được. Vui lòng thử lại.";
+}

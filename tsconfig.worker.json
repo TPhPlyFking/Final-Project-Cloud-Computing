@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2023"], "types": [] },
-  "include": ["worker-configuration.d.ts", "src/worker/**/*.ts", "src/shared/**/*.ts", "test/**/*.ts"]
+  "include": ["worker-configuration.d.ts", "src/worker/**/*.ts", "src/shared/**/*.ts"]
 }

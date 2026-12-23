@@ -7,11 +7,70 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <main class="welcome">
-      <h1>Mini Notebook</h1>
-      <p>Hỏi đáp trên tài liệu của bạn, có trích dẫn đúng file, đúng trang.</p>
-      <p id="health">Đang kiểm tra máy chủ…</p>
+    <header class="topbar">
+      <strong class="brand">Mini Notebook</strong>
+      <span id="user-email" class="muted"></span>
+      <button id="logout-btn" class="link" type="button" hidden>Đăng xuất</button>
+    </header>
+
+    <p id="global-error" class="banner error" role="alert" hidden></p>
+
+    <!-- Đăng nhập / đăng ký -->
+    <main id="auth-view" class="auth" hidden>
+      <h1>Hỏi đáp trên tài liệu của bạn</h1>
+      <p class="muted">Tải PDF, TXT hoặc MD lên, đặt câu hỏi, nhận câu trả lời kèm trích dẫn đúng file, đúng trang.</p>
+      <form id="auth-form" class="card">
+        <label>Email <input id="auth-email" type="email" autocomplete="email" required /></label>
+        <label>Mật khẩu <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required /></label>
+        <div class="row">
+          <button id="login-btn" type="submit">Đăng nhập</button>
+          <button id="signup-btn" type="button" class="secondary">Tạo tài khoản</button>
+        </div>
+        <p id="auth-message" class="muted" aria-live="polite"></p>
+      </form>
     </main>
+
+    <!-- Ứng dụng: 3 cột (tài liệu | hỏi đáp | nguồn) -->
+    <main id="app-view" class="app" hidden>
+      <nav class="tabs" aria-label="Chuyển cột">
+        <button type="button" data-tab="docs" class="active">Tài liệu</button>
+        <button type="button" data-tab="chat">Hỏi đáp</button>
+        <button type="button" data-tab="sources">Nguồn</button>
+      </nav>
+
+      <section id="col-docs" class="col active" aria-label="Tài liệu">
+        <h2>Tài liệu</h2>
+        <label class="upload">
+          <input id="file-input" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" />
+          <span>+ Tải tài liệu (PDF, TXT, MD)</span>
+        </label>
+        <div id="upload-status" class="upload-status" hidden>
+          <span id="upload-label"></span>
+          <progress id="upload-progress" max="100" value="0"></progress>
+        </div>
+        <p id="docs-empty" class="muted">Chưa có tài liệu nào.</p>
+        <ul id="doc-list" class="doc-list"></ul>
+      </section>
+
+      <section id="col-chat" class="col" aria-label="Hỏi đáp">
+        <h2>Hỏi đáp</h2>
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="ask-form" class="ask">
+          <textarea id="question" rows="2" placeholder="Đặt câu hỏi về các tài liệu đã chọn…" required></textarea>
+          <div class="row">
+            <span id="question-count" class="muted small"></span>
+            <button id="ask-btn" type="submit">Hỏi</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="col-sources" class="col" aria-label="Nguồn">
+        <h2>Nguồn</h2>
+        <p id="sources-empty" class="muted">Nguồn trích dẫn của câu trả lời sẽ hiện ở đây.</p>
+        <ol id="source-list" class="source-list"></ol>
+      </section>
+    </main>
+
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

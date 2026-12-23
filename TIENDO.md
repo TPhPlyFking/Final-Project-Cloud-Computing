@@ -21,3 +21,13 @@ Ghi chú: "chạy thật" = đã chạy lệnh và thấy kết quả; "chưa ki
   - `npm run check` (tsc 2 project + vitest 4 test + vite build): đạt.
   - `wrangler dev --env offline`: `GET /api/health` 200, `GET /` 200 (trang chào), `GET /api/config` 200, `/api/nope` 404 JSON, route SPA trả index.html; log JSON không chứa query/token.
 - Chưa kiểm tra: `wrangler dev` bản có AI (cần `wrangler login`).
+
+## (b) Migration + đăng nhập — XONG (phần cần tài khoản: chưa kiểm tra)
+- `supabase/migrations/20261223000001_init.sql`: bảng `documents`, `chunks` (vector(1024), unique (document_id, page, chunk_index), on delete cascade), RLS 4 policy mỗi bảng, revoke anon, `match_documents` SECURITY INVOKER, `search_path = ''`, lọc theo tài liệu + ngưỡng trong SQL.
+- Worker: `auth.ts` (kiểm tra định dạng Bearer, gọi `GET /auth/v1/user`), `db.ts` (PostgREST bằng publishable key + token người dùng, timeout 8 s, retry chỉ cho thao tác idempotent). API: `GET /api/me`, `GET /api/documents`.
+- Web: form đăng nhập/đăng ký (supabase-js, publishable key lấy từ `/api/config`), bố cục 3 cột + tab trên điện thoại, mọi chữ gán bằng textContent (`dom.ts`).
+- Đã chạy thật:
+  - `test/migrations.test.ts`: chạy migration trên PGlite + pgvector (Postgres thật trong Node), schema `auth` giả lập. 9 test: RLS chặn đọc/sửa/xóa/chèn chéo người dùng, anon bị từ chối, upsert idempotent, cascade, match_documents lọc + ngưỡng + tôn trọng RLS.
+  - `test/auth.test.ts` (Supabase giả trong bộ nhớ): thiếu/sai token -> 401 không gọi Supabase; chỉ gửi publishable key; mỗi người chỉ thấy tài liệu của mình; thiếu cấu hình -> CONFIG_MISSING nhưng health vẫn chạy.
+  - `npm run check` đạt (20 test). `wrangler dev --env offline`: `/api/documents` không token -> 401.
+- Chưa kiểm tra: migration trên Supabase thật (PGlite không phải Supabase: schema auth/roles là bản giả); đăng nhập thật; giao diện chưa xem trên trình duyệt thật.

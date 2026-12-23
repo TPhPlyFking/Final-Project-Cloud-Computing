@@ -1,5 +1,6 @@
 import { LIMITS } from "../shared/limits";
-import { readModelConfig, type AppEnv } from "./config";
+import { authenticate, extractBearer, type AuthContext } from "./auth";
+import { readConfig, readModelConfig, type AppConfig, type AppEnv } from "./config";
 import { AppError, json } from "./errors";
 
 export interface RouteContext {
@@ -42,6 +43,24 @@ add("GET", "/api/config", async ({ env }) => {
     limits: LIMITS,
     llmModel: model.llmModel,
   });
+});
+
+// ---- Cần đăng nhập ----
+
+async function authed(ctx: RouteContext): Promise<AuthContext & { config: AppConfig }> {
+  extractBearer(ctx.request); // thiếu token -> 401 trước mọi việc khác
+  const config = readConfig(ctx.env);
+  return { ...(await authenticate(ctx.request, config)), config };
+}
+
+add("GET", "/api/me", async (ctx) => {
+  const { user } = await authed(ctx);
+  return json({ id: user.id, email: user.email ?? null });
+});
+
+add("GET", "/api/documents", async (ctx) => {
+  const { db } = await authed(ctx);
+  return json({ documents: await db.listDocuments() });
 });
 
 export async function route(request: Request, env: AppEnv): Promise<Response> {

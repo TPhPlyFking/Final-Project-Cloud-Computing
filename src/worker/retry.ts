@@ -17,11 +17,12 @@ export class TransientError extends Error {
 }
 
 export function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let cancel = () => {};
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new TimeoutError(label, ms)), ms);
+    const id = setTimeout(() => reject(new TimeoutError(label, ms)), ms);
+    cancel = () => clearTimeout(id);
   });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  return Promise.race([promise, timeout]).finally(() => cancel());
 }
 
 export const RETRY_DELAYS_MS = [500, 1000] as const;
