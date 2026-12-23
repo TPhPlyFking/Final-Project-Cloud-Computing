@@ -1,0 +1,32 @@
+{
+  "name": "mini-notebook",
+  "version": "1.0.0",
+  "description": "NotebookLM thu nhỏ - đồ án Cloud Computing HCMUTE",
+  "scripts": {
+    "build": "vite build",
+    "dev": "npm run build && wrangler dev",
+    "dev:web": "vite",
+    "types": "wrangler types",
+    "typecheck": "tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build",
+    "deploy": "npm run build && wrangler deploy",
+    "dev:offline": "npm run build && wrangler dev --env offline"
+  },
+  "type": "module",
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "allowScripts": {
+    "workerd@1.20261217.1": true,
+    "esbuild@0.28.2": true
+  },
+  "private": true
+}

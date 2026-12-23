@@ -1,0 +1,46 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mini-notebook",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/web",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // /api/* luôn vào Worker, phần còn lại do static assets phục vụ.
+    "run_worker_first": ["/api/*"]
+  },
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true },
+  "vars": {
+    "EMBEDDING_MODEL": "@cf/baai/bge-m3",
+    "LLM_MODEL": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+    "CHUNK_SIZE": "900",
+    "CHUNK_MIN_SIZE": "800",
+    "CHUNK_MAX_SIZE": "1000",
+    "CHUNK_OVERLAP": "150",
+    "MATCH_THRESHOLD": "0.45",
+    "MATCH_COUNT": "5",
+    "LLM_MAX_TOKENS": "512"
+  },
+  // Môi trường "offline": KHÔNG có binding AI, để chạy `wrangler dev --env offline`
+  // khi chưa `wrangler login` (và để minh họa partial failure khi Workers AI lỗi).
+  // Biến trong env không kế thừa, nên phải lặp lại "vars".
+  "env": {
+    "offline": {
+      "vars": {
+        "EMBEDDING_MODEL": "@cf/baai/bge-m3",
+        "LLM_MODEL": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+        "CHUNK_SIZE": "900",
+        "CHUNK_MIN_SIZE": "800",
+        "CHUNK_MAX_SIZE": "1000",
+        "CHUNK_OVERLAP": "150",
+        "MATCH_THRESHOLD": "0.45",
+        "MATCH_COUNT": "5",
+        "LLM_MAX_TOKENS": "512"
+      }
+    }
+  }
+  // SUPABASE_URL và SUPABASE_PUBLISHABLE_KEY: đặt trong .dev.vars (local)
+  // và bằng `wrangler secret put` khi deploy. Xem VIECCUAMINH.md.
+}

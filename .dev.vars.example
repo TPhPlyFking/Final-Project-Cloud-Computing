@@ -1,0 +1,4 @@
+# Sao chép file này thành .dev.vars rồi điền giá trị của project Supabase.
+# KHÔNG commit .dev.vars. KHÔNG điền secret/service_role key ở đây.
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxxxxxx
