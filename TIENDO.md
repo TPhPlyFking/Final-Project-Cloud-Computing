@@ -41,3 +41,9 @@ Ghi chú: "chạy thật" = đã chạy lệnh và thấy kết quả; "chưa ki
   - `npm run check`: 54 test đạt (chunk 10, validate 6, batching 4, documents 14, ...): 1 lời gọi embedding/lô, idempotent khi gửi lại, AI lỗi 2 lần rồi thành công, AI hỏng hẳn -> 503 + status error + vẫn xem/xóa được, DB 503 -> gửi lại, tạo tài liệu KHÔNG gửi lại, chặn truy cập chéo.
   - End-to-end qua `wrangler dev --env offline` + Supabase giả (`npm run mock:supabase`, `scripts/smoke-api.sh`): tạo/list/xóa chạy; nạp lô -> 503 AI_UNAVAILABLE dễ hiểu và tài liệu chuyển `error`; người B không thấy/không xóa được tài liệu của A. Khi Supabase không phản hồi (cổng sai) -> 503 DB_UNAVAILABLE sau 3 lần thử.
 - Chưa kiểm tra: embedding thật bằng Workers AI (cần `wrangler login`), số chiều thật, CPU thật mỗi lô (giới hạn 10 ms) – cần đo sau khi có tài khoản; giao diện tải file trên trình duyệt thật.
+
+## (d) Nạp PDF — XONG (trình duyệt thật: chưa kiểm tra)
+- `src/web/pdf-core.ts`: pdf.js tách chữ từng trang (`getTextContent`, `hasEOL` -> xuống dòng), từ chối PDF quá 50 trang, PDF có mật khẩu, file hỏng; `pdf.ts` nạp động pdf.js + worker (chỉ tải khi chọn PDF).
+- Trang dài > 12.000 ký tự được tách phần như TXT; chia lô ≤ 5 phần và ≤ 25.000 ký tự.
+- Đã chạy thật: `test/pdf.test.ts` dùng pdf.js thật (bản legacy cho Node) trên PDF 3 trang tạo trong test: đúng số trang, đúng chữ từng trang, trang rỗng, tiến độ, quá số trang, file không phải PDF. `npm run check` đạt 58 test; build tách `pdf-*.js` (445 KB) và `pdf.worker.min-*.mjs` (1,27 MB) thành file riêng.
+- Chưa kiểm tra: chạy pdf.js trong trình duyệt thật; PDF tiếng Việt thực tế (font nhúng, ToUnicode).
