@@ -1,0 +1,137 @@
+# Mini Notebook
+
+Đồ án cuối kì môn Điện toán đám mây (HCMUTE). Đây là web app hỏi đáp trên tài liệu, kiểu NotebookLM thu nhỏ: tải PDF, TXT hoặc MD lên, đặt câu hỏi, nhận câu trả lời kèm trích dẫn **đúng file, đúng trang**.
+
+- **Dịch vụ cloud:** Cloudflare Workers (API + trang tĩnh), Cloudflare Workers AI (embedding + LLM), Supabase (PostgreSQL + pgvector, Auth, Storage).
+- **Kiến trúc chi tiết, mô hình dịch vụ, NIST, multitenancy:** [docs/kien-truc.md](docs/kien-truc.md)
+- **Tiến độ và những gì đã kiểm tra:** [TIENDO.md](TIENDO.md) · **Việc cần tài khoản:** [VIECCUAMINH.md](VIECCUAMINH.md)
+
+## Cấu trúc thư mục
+
+```
+src/
+  shared/        Dùng chung cho trình duyệt và Worker: giới hạn, chia lô, đường dẫn Storage
+  worker/        Lớp xử lý (Cloudflare Worker)
+    index.ts       entry, log mỗi yêu cầu
+    routes.ts      định tuyến + các API
+    auth.ts        kiểm tra Bearer token qua Supabase Auth
+    db.ts          gọi Supabase PostgREST bằng JWT người dùng, timeout, retry
+    ai.ts          Workers AI: embedding theo lô, sinh trả lời
+    chunk.ts       cắt đoạn 800–1000 ký tự, chồng 150
+    citations.ts   prompt có đánh số, lọc trích dẫn
+    validate.ts    kiểm tra đầu vào
+    retry.ts       timeout + retry (0,5 s, 1 s; tối đa 3 lần)
+    errors.ts, log.ts, config.ts
+  web/           Lớp giao diện (HTML/CSS/TS thuần, Vite build)
+    index.html, styles.css, main.ts
+    auth.ts, api.ts, documents.ts, upload.ts, extract.ts, pdf.ts, pdf-core.ts,
+    chat.ts, sources.ts, storage.ts, dom.ts
+    public/_headers  header bảo mật (CSP...)
+supabase/migrations/   Lớp dữ liệu: bảng, RLS, match_documents, Storage
+test/                  Vitest (unit, API với Supabase/AI giả, migration trên PGlite)
+scripts/               Supabase giả (Node), E2E trình duyệt, smoke test API
+docs/kien-truc.md
+```
+
+## Yêu cầu
+
+- Node.js ≥ 22.18 (đã thử với 24.21). npm 11.
+- Tài khoản Cloudflare (gói Free) và Supabase (gói Free) để chạy đầy đủ.
+- Edge hoặc Chrome nếu muốn chạy E2E giao diện.
+
+```bash
+npm install
+# npm 11 hỏi quyền chạy install script của workerd và esbuild; package.json đã khai báo allowScripts.
+```
+
+## Chạy local
+
+Có 3 chế độ:
+
+| Lệnh | Cần gì | Dùng để |
+|------|--------|---------|
+| `npm run dev` | `.dev.vars` + `npx wrangler login` | Chạy đầy đủ, có Workers AI (binding AI luôn chạy remote) |
+| `npm run dev:offline` | `.dev.vars` | Không có AI: đăng nhập, danh sách, xóa vẫn chạy (minh họa partial failure) |
+| `npm run mock:supabase` + `npm run dev:mock` | Không cần tài khoản | Supabase giả ở cổng 18321, không có AI. Dùng cho E2E. |
+
+Mở http://localhost:8787.
+
+```bash
+cp .dev.vars.example .dev.vars   # điền SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
+npm run dev
+```
+
+Muốn sửa giao diện với hot reload: chạy `npm run dev` (Worker ở cổng 8787) rồi `npm run dev:web` (Vite chuyển `/api` sang 8787).
+
+## Biến môi trường
+
+| Biến | Ở đâu | Mặc định | Ý nghĩa |
+|------|-------|----------|---------|
+| `SUPABASE_URL` | `.dev.vars` / `wrangler secret` | — | URL project Supabase |
+| `SUPABASE_PUBLISHABLE_KEY` | `.dev.vars` / `wrangler secret` | — | Publishable key (công khai được, quyền do RLS quyết định). **Không dùng secret/service_role key.** |
+| `EMBEDDING_MODEL` | `wrangler.jsonc` | `@cf/baai/bge-m3` | Model embedding (1024 chiều, phải khớp `vector(1024)`) |
+| `LLM_MODEL` | `wrangler.jsonc` | `@cf/meta/llama-3.1-8b-instruct-fp8-fast` | Model sinh câu trả lời |
+| `CHUNK_SIZE` / `CHUNK_MIN_SIZE` / `CHUNK_MAX_SIZE` | `wrangler.jsonc` | 900 / 800 / 1000 | Độ dài đoạn (ký tự) |
+| `CHUNK_OVERLAP` | `wrangler.jsonc` | 150 | Số ký tự chồng giữa hai đoạn |
+| `MATCH_THRESHOLD` | `wrangler.jsonc` | 0.45 | Ngưỡng cosine tối thiểu |
+| `MATCH_COUNT` | `wrangler.jsonc` | 5 | Số đoạn tối đa đưa vào LLM |
+| `LLM_MAX_TOKENS` | `wrangler.jsonc` | 512 | Giới hạn token câu trả lời (tiết kiệm neuron) |
+
+Giới hạn đầu vào (10 MB/file, 50 trang, 500 ký tự/câu hỏi...) nằm ở [src/shared/limits.ts](src/shared/limits.ts).
+Sửa `vars` ở **cả** phần gốc và `env.offline` trong `wrangler.jsonc`, sau đó chạy `npm run types`.
+
+## Kiểm thử
+
+```bash
+npm run check       # type check (4 tsconfig) + vitest + vite build
+npm test            # chỉ vitest
+npm run e2e         # E2E giao diện: cần chạy trước mock:supabase và dev:mock
+bash scripts/smoke-api.sh   # gọi thử API bằng curl (với dev:mock)
+```
+
+Những gì vitest kiểm tra: cắt đoạn, kiểm tra trích dẫn, validate đầu vào, chia lô, retry/timeout, tách chữ PDF bằng pdf.js thật, API nạp/hỏi/xóa với Supabase và Workers AI giả (gồm retry, partial failure, RLS), và **migration chạy trên PostgreSQL thật (PGlite + pgvector)** để kiểm tra RLS giữa hai người dùng.
+
+## API
+
+| Method | Đường dẫn | Token | Mô tả |
+|--------|----------|-------|-------|
+| GET | `/api/health` | không | Kiểm tra sống |
+| GET | `/api/config` | không | URL Supabase, publishable key, giới hạn |
+| GET | `/api/me` | có | Người dùng hiện tại |
+| GET | `/api/documents` | có | Danh sách tài liệu của mình |
+| POST | `/api/documents` | có | Tạo tài liệu `{title, file_type}` |
+| POST | `/api/documents/:id/pages` | có | Nạp lô `{pages: [{page, part, text}]}` |
+| PATCH | `/api/documents/:id` | có | Đặt `{status: "ready" \| "error"}` |
+| DELETE | `/api/documents/:id` | có | Xóa tài liệu (chunk xóa theo) |
+| POST | `/api/ask` | có | `{question, document_ids}`, trả `{answer, found, citations[]}` |
+
+Lỗi luôn có dạng `{"error": {"code", "message"}}`, trong đó `message` bằng tiếng Việt và dễ hiểu.
+
+## Deploy
+
+Xem từng lệnh ở [VIECCUAMINH.md](VIECCUAMINH.md). Tóm tắt:
+
+```bash
+npx wrangler login
+npx wrangler secret put SUPABASE_URL
+npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
+npm run deploy      # vite build + wrangler deploy (gói Free, subdomain *.workers.dev)
+```
+
+## Chia việc theo module
+
+Gợi ý cho nhóm 5 người; nhóm ít người hơn thì gộp các module. Mỗi module có file và test riêng nên làm song song được.
+
+| Module | Người phụ trách | File chính | Test | Phần trình bày |
+|--------|----------------|-----------|------|---------------|
+| **1. Giao diện** | TV1 | `src/web/*` (trừ pdf), `styles.css` | `npm run e2e` | Lớp giao diện, responsive, `textContent`, CSP |
+| **2. Nạp tài liệu phía trình duyệt** | TV2 | `src/web/upload.ts`, `extract.ts`, `pdf*.ts`, `src/shared/batching.ts` | `test/pdf.test.ts`, `test/batching.test.ts` | Vì sao tách PDF ở trình duyệt (10 ms CPU), chia lô |
+| **3. API Worker** | TV3 | `src/worker/routes.ts`, `auth.ts`, `validate.ts`, `errors.ts`, `log.ts`, `retry.ts` | `test/routes`, `auth`, `validate`, `retry`, `documents.test.ts` | Serverless, timeout/retry/idempotency, partial failure, log |
+| **4. AI và truy xuất (RAG)** | TV4 | `src/worker/chunk.ts`, `ai.ts`, `citations.ts` | `test/chunk`, `citations`, `ask.test.ts` | Embedding, ngưỡng, prompt injection, trích dẫn, neuron |
+| **5. Dữ liệu và bảo mật** | TV5 | `supabase/migrations/*`, `src/worker/db.ts`, `src/web/storage.ts` | `test/migrations`, `storage-migration.test.ts` | pgvector, RLS, security invoker, multitenancy, Storage |
+
+Tài liệu `docs/kien-truc.md`: mỗi người viết và trình bày phần tương ứng với module của mình.
+
+## Không làm (ngoài phạm vi)
+
+Podcast âm thanh, OCR file scan, cộng tác nhiều người trên cùng một tài liệu.

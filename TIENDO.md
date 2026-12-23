@@ -75,3 +75,13 @@ Ghi chú: "chạy thật" = đã chạy lệnh và thấy kết quả; "chưa ki
   - `npm run check`: 88 test đạt. `npm run e2e`: 26/26 đạt, gồm file gốc lưu đúng `user-a/<id>/original.txt`, nút Mở mở signed URL, xóa tài liệu xóa luôn file.
 - Sửa trong lúc làm: Supabase giả lưu sai content-type khi nhận multipart (làm trình duyệt tải file thay vì mở) -> đọc phần file trong form như Supabase thật.
 - Chưa kiểm tra: Storage thật; tài liệu xóa trong lúc Storage lỗi có thể để lại file mồ côi (đã báo cho người dùng, chưa có dọn dẹp tự động).
+
+## (h) Tài liệu — XONG
+- `docs/kien-truc.md`: 3 sơ đồ Mermaid (tổng thể, nạp tài liệu, hỏi đáp), kiến trúc 3 lớp, 4 tầng cloud, mô hình dịch vụ từng thành phần, 5 đặc trưng NIST (cột "chưa thể hiện"), multitenancy, kỹ thuật hệ phân tán, thiết kế theo giới hạn gói Free, bảo mật, hạn chế.
+- `README.md`: cấu trúc thư mục, chạy local (3 chế độ), biến môi trường, kiểm thử, API, deploy, chia việc 5 module.
+- `VIECCUAMINH.md`: toàn bộ việc cần tài khoản, theo thứ tự, kèm lệnh.
+- Đã chạy thật: render cả 3 sơ đồ Mermaid bằng mermaid 11 trong Edge headless (sửa 1 lỗi cú pháp: dấu `;` trong nhãn). `npm run check` lần cuối: 13 file test, 88 test đạt, build đạt. `npm run e2e` lần cuối: 26/26 đạt.
+
+## Tổng kết
+- Chạy thật (không cần tài khoản): Worker trong `workerd` qua `wrangler dev`, giao diện trong Edge headless, migration trên PostgreSQL (PGlite + pgvector), pdf.js thật, toàn bộ luồng với Supabase giả + Workers AI giả hoặc không có AI.
+- Chưa kiểm tra (cần tài khoản, xem VIECCUAMINH.md): Workers AI thật (embedding, LLM, model mặc định có còn không), Supabase thật (migration, Auth, Storage), CPU thật mỗi yêu cầu, deploy.
