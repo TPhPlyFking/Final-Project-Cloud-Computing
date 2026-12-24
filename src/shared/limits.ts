@@ -7,14 +7,17 @@ export const LIMITS = {
   maxFileBytes: 10 * 1024 * 1024,
   /** Số trang tối đa của một PDF. */
   maxPdfPages: 50,
-  /** Số trang gửi lên Worker trong một lô (giữ CPU < 10 ms/yêu cầu). */
-  pagesPerBatch: 5,
-  /** Worker từ chối lô lớn hơn số này. */
+  /** Số phần trang gửi lên Worker trong một lô. */
+  pagesPerBatch: 3,
+  /** Worker từ chối lô nhiều phần hơn số này. */
   maxPagesPerBatch: 5,
   /** Số ký tự tối đa của một phần trang gửi lên (trang dài hơn được trình duyệt tách thành nhiều phần). */
-  maxPageChars: 12_000,
-  /** Tổng ký tự tối đa của một lô (giới hạn CPU và kích thước lời gọi embedding). */
-  maxBatchChars: 25_000,
+  maxPageChars: 6_000,
+  /**
+   * Tổng ký tự tối đa của một lô — giới hạn chính cho CPU (gói Free: 10 ms/yêu cầu).
+   * Đo bằng test/cpu-budget.test.ts trên V8: 12.000 ký tự ≈ 15 đoạn ≈ 3,5 ms CPU (25.000 ký tự ≈ 7 ms, quá sát).
+   */
+  maxBatchChars: 12_000,
   /** Tổng ký tự tối đa của một tài liệu (giữ trong hạn mức neuron và 500 MB database). */
   maxDocumentChars: 300_000,
   /** Số phần tối đa của một trang (TXT/MD dài là "trang 1" gồm nhiều phần). */
@@ -34,7 +37,7 @@ export function fileTypeFromName(name: string): FileType | null {
   return (FILE_TYPES as readonly string[]).includes(ext) ? (ext as FileType) : null;
 }
 
-/** chunk_index = part * CHUNK_INDEX_STRIDE + vị trí đoạn trong phần (mỗi phần <= 12.000 ký tự -> < 100 đoạn). */
+/** chunk_index = part * CHUNK_INDEX_STRIDE + vị trí đoạn trong phần (mỗi phần <= 6.000 ký tự -> < 100 đoạn). */
 export const CHUNK_INDEX_STRIDE = 100;
 
 /** Bỏ ký tự điều khiển (Postgres không nhận \u0000) và chuẩn hóa khoảng trắng. */

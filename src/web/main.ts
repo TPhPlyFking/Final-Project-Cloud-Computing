@@ -91,7 +91,12 @@ async function start(): Promise<void> {
   $("signup-btn").addEventListener("click", async () => {
     if (!form.reportValidity()) return;
     message.textContent = "Đang tạo tài khoản…";
-    const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: password.value });
+    // emailRedirectTo: link xác nhận trong email quay về đúng địa chỉ app đang chạy (localhost hoặc workers.dev).
+    const { data, error } = await sb.auth.signUp({
+      email: email.value.trim(),
+      password: password.value,
+      options: { emailRedirectTo: window.location.origin },
+    });
     if (error) message.textContent = authErrorMessage(error.message);
     else if (!data.session) message.textContent = "Đã tạo tài khoản. Hãy mở email để xác nhận rồi đăng nhập.";
     else message.textContent = "";

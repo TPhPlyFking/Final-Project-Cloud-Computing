@@ -70,9 +70,24 @@ export async function generateText(
   } catch {
     throw new AppError(503, "AI_UNAVAILABLE", AI_DOWN);
   }
-  const response = (output as { response?: unknown } | null)?.response;
-  if (typeof response !== "string" || response.trim() === "") {
-    throw new AppError(502, "AI_UNAVAILABLE", "Dịch vụ AI không trả lời được. Vui lòng thử lại.");
+  const text = extractGeneratedText(output);
+  if (!text) throw new AppError(502, "AI_UNAVAILABLE", "Dịch vụ AI không trả lời được. Vui lòng thử lại.");
+  return text;
+}
+
+/**
+ * Lấy chữ từ kết quả LLM. Workers AI có 2 dạng (theo trang model):
+ * - `{ response: string }` (ví dụ Llama 4 Scout)
+ * - kiểu OpenAI `{ choices: [{ message: { content } }] }` (ví dụ GLM 4.7 Flash, Gemma SEA-LION)
+ * Hỗ trợ cả hai để đổi `LLM_MODEL` mà không phải sửa code.
+ */
+export function extractGeneratedText(output: unknown): string | null {
+  if (typeof output !== "object" || output === null) return null;
+  const o = output as { response?: unknown; choices?: unknown };
+  if (typeof o.response === "string" && o.response.trim()) return o.response.trim();
+  if (Array.isArray(o.choices)) {
+    const content = (o.choices[0] as { message?: { content?: unknown } } | undefined)?.message?.content;
+    if (typeof content === "string" && content.trim()) return content.trim();
   }
-  return response.trim();
+  return null;
 }

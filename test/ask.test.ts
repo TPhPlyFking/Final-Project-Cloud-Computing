@@ -1,6 +1,7 @@
 // Hỏi đáp qua API với Supabase giả (RPC tính cosine) + Workers AI giả.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleRequest } from "../src/worker/index";
+import { extractGeneratedText } from "../src/worker/ai";
 import type { AppEnv } from "../src/worker/config";
 import { FakeSupabase, TOKEN_A, TOKEN_B } from "./fake-supabase";
 import { fakeEmbedding, makeFakeAi, type FakeAi } from "./fake-ai";
@@ -134,5 +135,20 @@ describe("POST /api/ask", () => {
     env = makeEnv({ AI: ai, MATCH_THRESHOLD: "0.3", LLM_MODEL: "@cf/some/other-model" });
     await ask("Kiến trúc ba lớp gồm những lớp nào?", [DOC_A]);
     expect(ai.run.mock.calls.some(([model]) => model === "@cf/some/other-model")).toBe(true);
+  });
+});
+
+describe("extractGeneratedText: 2 dạng đầu ra của Workers AI", () => {
+  it("dạng { response } (Llama 4 Scout)", () => {
+    expect(extractGeneratedText({ response: "  Trả lời [1] " })).toBe("Trả lời [1]");
+  });
+  it("dạng OpenAI { choices[0].message.content } (GLM, Gemma SEA-LION)", () => {
+    expect(extractGeneratedText({ id: "x", choices: [{ index: 0, message: { role: "assistant", content: "Đáp [2]" } }] })).toBe("Đáp [2]");
+  });
+  it("rỗng hoặc sai dạng -> null", () => {
+    expect(extractGeneratedText({ response: "  " })).toBeNull();
+    expect(extractGeneratedText({ choices: [] })).toBeNull();
+    expect(extractGeneratedText(null)).toBeNull();
+    expect(extractGeneratedText("text")).toBeNull();
   });
 });

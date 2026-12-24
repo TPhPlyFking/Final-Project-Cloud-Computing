@@ -43,7 +43,7 @@ function num(value: string | undefined, fallback: number): number {
 export function readModelConfig(env: AppEnv): Omit<AppConfig, "supabaseUrl" | "supabaseKey"> {
   return {
     embeddingModel: env.EMBEDDING_MODEL || "@cf/baai/bge-m3",
-    llmModel: env.LLM_MODEL || "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+    llmModel: env.LLM_MODEL || "@cf/meta/llama-4-scout-17b-16e-instruct",
     chunk: {
       target: num(env.CHUNK_SIZE, 900),
       min: num(env.CHUNK_MIN_SIZE, 800),

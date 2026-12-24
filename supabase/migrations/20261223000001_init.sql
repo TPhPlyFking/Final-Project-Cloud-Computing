@@ -60,8 +60,10 @@ create policy chunks_delete_own on public.chunks
   for delete to authenticated using (exists (
     select 1 from public.documents d where d.id = document_id and d.owner_id = (select auth.uid())));
 
--- Quyền rõ ràng: chỉ người đã đăng nhập; anon không truy cập được.
-revoke all on table public.documents, public.chunks from anon;
+-- Quyền rõ ràng (theo hướng dẫn "Securing your API" của Supabase): thu hồi mọi quyền mặc định
+-- (kể cả TRUNCATE/TRIGGER/REFERENCES; TRUNCATE bỏ qua RLS) rồi chỉ cấp lại đúng 4 quyền cần dùng.
+-- Cách này đúng cả khi project bật hay tắt "Automatically expose new tables".
+revoke all on table public.documents, public.chunks from anon, authenticated;
 grant select, insert, update, delete on table public.documents, public.chunks to authenticated;
 
 -- ---------------------------------------------------------- match_documents

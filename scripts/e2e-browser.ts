@@ -59,6 +59,17 @@ try {
   check("hiện form đăng nhập", await visible(page, "#auth-view"));
   check("có header Content-Security-Policy", (first?.headers()["content-security-policy"] ?? "").includes("default-src 'self'"));
 
+  // 1b. Đăng ký (project bật "Confirm email"): báo mở email; link xác nhận quay về đúng app (emailRedirectTo)
+  await page.type("#auth-email", "moi@example.com");
+  await page.type("#auth-password", "matkhau123");
+  await page.click("#signup-btn");
+  await page.waitForFunction(() => document.querySelector("#auth-message")?.textContent?.includes("mở email"), { timeout: 5000 });
+  check("đăng ký -> nhắc mở email xác nhận", true);
+  const signup = (await (await fetch(`${MOCK}/__test/last-signup`)).json()) as { redirectTo: string | null };
+  check("đăng ký gửi emailRedirectTo = địa chỉ app", (signup.redirectTo ?? "").startsWith(new URL(APP).origin), signup.redirectTo ?? "null");
+  await page.$eval("#auth-email", (e) => ((e as HTMLInputElement).value = ""));
+  await page.$eval("#auth-password", (e) => ((e as HTMLInputElement).value = ""));
+
   // 2. Sai mật khẩu -> thông báo tiếng Việt
   await page.type("#auth-email", "a@example.com");
   await page.type("#auth-password", "saimatkhau");

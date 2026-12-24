@@ -85,3 +85,23 @@ Ghi chú: "chạy thật" = đã chạy lệnh và thấy kết quả; "chưa ki
 ## Tổng kết
 - Chạy thật (không cần tài khoản): Worker trong `workerd` qua `wrangler dev`, giao diện trong Edge headless, migration trên PostgreSQL (PGlite + pgvector), pdf.js thật, toàn bộ luồng với Supabase giả + Workers AI giả hoặc không có AI.
 - Chưa kiểm tra (cần tài khoản, xem VIECCUAMINH.md): Workers AI thật (embedding, LLM, model mặc định có còn không), Supabase thật (migration, Auth, Storage), CPU thật mỗi yêu cầu, deploy.
+
+## (i) Rà soát theo tài liệu chính thức — 24/12/2026 — XONG
+Nguồn đã đọc: Supabase (API keys, Securing your API, RLS, Storage access control, Creating buckets, auth.signUp, Auth rate limits), Cloudflare (Static Assets headers, Workers AI limits, pricing, trang model bge-m3 / llama-4-scout / gemma-sea-lion / glm-4.7-flash) và lệnh `npx wrangler ai models` (danh sách model tài khoản dùng được, chỉ đọc, không tốn neuron).
+
+Đã sửa:
+1. **Model LLM mặc định**: `@cf/meta/llama-3.1-8b-instruct-fp8-fast` KHÔNG có trong `wrangler ai models` của tài khoản (54 model) -> đổi sang `@cf/meta/llama-4-scout-17b-16e-instruct` (Meta, gói Free, không Beta; `wrangler types` xác nhận nhận `messages`, trả `response: string`). Đắt neuron hơn: ước tính tối đa ~90 neuron/câu hỏi (~100 câu/ngày). Phương án rẻ hơn: `@cf/google/gemma-4-26b-a4b-it`. Đây là thay đổi so với đề -> đã ghi rõ trong docs/kien-truc.md mục 11, người dùng có thể đổi lại qua `LLM_MODEL`.
+2. `ai.ts`: đọc được cả `{response}` và kiểu OpenAI `{choices[0].message.content}` -> đổi model không cần sửa code (3 test mới).
+3. **Migration quyền bảng**: tài liệu Supabase nói project hiện có tự cấp mọi quyền (kể cả TRUNCATE, bỏ qua RLS) cho bảng mới -> `revoke all ... from anon, authenticated` rồi chỉ cấp 4 quyền. Giả lập quyền mặc định trong stub PGlite; test mới xác nhận không TRUNCATE được; đã thử với migration cũ -> test hỏng (chứng minh lỗ hổng có thật).
+4. **Migration Storage** viết theo mẫu tài liệu: bucket chỉ dùng cột `(id, name, public)`; policy dùng `(select auth.jwt() ->> 'sub')`. Giới hạn 10 MB/loại file chuyển sang bước Dashboard (VIECCUAMINH mục 2.7) vì tài liệu không có ví dụ SQL.
+5. **CPU**: đo trên V8 (`test/cpu-budget.test.ts`): lô 25.000 ký tự ≈ 6–8 ms (quá sát 10 ms) -> giảm còn 12.000 ký tự/lô, 3 phần, 6.000 ký tự/phần ≈ 3,5–4 ms.
+6. `signUp` thêm `emailRedirectTo: window.location.origin`; thông báo riêng khi vượt giới hạn 2 email/giờ.
+7. Tài liệu: kien-truc.md (model, neuron, rate limit Workers AI 3.000/300 yêu cầu/phút, cách gửi key, `_headers` không áp dụng cho phản hồi Worker, policy Storage, quyền bảng), README, VIECCUAMINH (bước 1 đã xong, giới hạn email, Redirect URLs, bucket limit, model).
+
+Đã chạy thật: `npm run check` 14 file / 93 test đạt + build; `npm run e2e` 28/28 đạt (thêm: đăng ký nhắc mở email, gửi `redirect_to` = http://localhost:8787); 3 sơ đồ Mermaid render được.
+
+Chưa kiểm tra (vẫn cần tài khoản): gọi Workers AI thật (chờ người dùng đồng ý dùng neuron), Supabase thật, CPU trên Cloudflare, deploy.
+
+## Trạng thái để làm tiếp
+- Bước 1 VIECCUAMINH (wrangler login): XONG. Tiếp theo: bước 2 (tạo project Supabase, chạy 2 migration, bucket limit trên Dashboard), bước 3 (.dev.vars), bước 4 (thử AI thật).
+- Việc treo: hỏi người dùng có cho gọi thử Workers AI 1 lần (vài neuron) để xác nhận bge-m3 trả 1024 chiều và llama-4-scout trả lời đúng định dạng [n] không.

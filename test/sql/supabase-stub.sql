@@ -8,8 +8,15 @@ create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
+-- auth.jwt(): các claim của JWT (ở đây chỉ có sub).
+create function auth.jwt() returns jsonb language sql stable as $$
+  select jsonb_build_object('sub', nullif(current_setting('request.jwt.claim.sub', true), ''))
+$$;
 grant usage on schema public, extensions, auth to anon, authenticated;
-grant execute on function auth.uid() to anon, authenticated;
+grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
+-- Mô phỏng quyền mặc định của project Supabase hiện có (tài liệu "Securing your API"):
+-- bảng mới trong public tự được cấp mọi quyền cho anon/authenticated. Migration phải tự thu hồi.
+alter default privileges in schema public grant all on tables to anon, authenticated;
 
 -- Storage tối thiểu (cột theo bảng storage.buckets / storage.objects của Supabase).
 create schema if not exists storage;

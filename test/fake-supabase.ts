@@ -62,6 +62,8 @@ export class FakeSupabase {
   chunks: Chunk[] = [];
   calls: Call[] = [];
   objects = new Map<string, { body: ArrayBuffer; contentType: string }>();
+  /** Tham số redirect_to của lần đăng ký gần nhất (để kiểm tra emailRedirectTo). */
+  lastSignupRedirect: string | null = null;
   private failures: Failure[] = [];
   private seq = 0;
   users: Record<string, { id: string; email: string }> = {
@@ -110,6 +112,21 @@ export class FakeSupabase {
       });
     }
     if (url.pathname === "/auth/v1/logout") return resp(null, 204);
+    // Đăng ký khi project bật "Confirm email": trả user, KHÔNG có session (chờ xác nhận qua email).
+    if (url.pathname === "/auth/v1/signup" && req.method === "POST") {
+      const b = (await req.json()) as { email?: string };
+      this.lastSignupRedirect = url.searchParams.get("redirect_to");
+      return resp({
+        id: `new-${++this.seq}`,
+        email: b.email,
+        aud: "authenticated",
+        role: "authenticated",
+        confirmation_sent_at: new Date().toISOString(),
+        app_metadata: {},
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      });
+    }
 
     // Signed URL: không cần token đăng nhập, chỉ cần token ký.
     const SIGN = "/storage/v1/object/sign/documents/";

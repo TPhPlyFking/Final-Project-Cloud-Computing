@@ -70,7 +70,7 @@ Muốn sửa giao diện với hot reload: chạy `npm run dev` (Worker ở cổ
 | `SUPABASE_URL` | `.dev.vars` / `wrangler secret` | — | URL project Supabase |
 | `SUPABASE_PUBLISHABLE_KEY` | `.dev.vars` / `wrangler secret` | — | Publishable key (công khai được, quyền do RLS quyết định). **Không dùng secret/service_role key.** |
 | `EMBEDDING_MODEL` | `wrangler.jsonc` | `@cf/baai/bge-m3` | Model embedding (1024 chiều, phải khớp `vector(1024)`) |
-| `LLM_MODEL` | `wrangler.jsonc` | `@cf/meta/llama-3.1-8b-instruct-fp8-fast` | Model sinh câu trả lời |
+| `LLM_MODEL` | `wrangler.jsonc` | `@cf/meta/llama-4-scout-17b-16e-instruct` | Model sinh câu trả lời. Model trong đề (`llama-3.1-8b-instruct-fp8-fast`) không còn trên Workers AI. Xem model dùng được: `npx wrangler ai models` |
 | `CHUNK_SIZE` / `CHUNK_MIN_SIZE` / `CHUNK_MAX_SIZE` | `wrangler.jsonc` | 900 / 800 / 1000 | Độ dài đoạn (ký tự) |
 | `CHUNK_OVERLAP` | `wrangler.jsonc` | 150 | Số ký tự chồng giữa hai đoạn |
 | `MATCH_THRESHOLD` | `wrangler.jsonc` | 0.45 | Ngưỡng cosine tối thiểu |
@@ -89,7 +89,7 @@ npm run e2e         # E2E giao diện: cần chạy trước mock:supabase và d
 bash scripts/smoke-api.sh   # gọi thử API bằng curl (với dev:mock)
 ```
 
-Những gì vitest kiểm tra: cắt đoạn, kiểm tra trích dẫn, validate đầu vào, chia lô, retry/timeout, tách chữ PDF bằng pdf.js thật, API nạp/hỏi/xóa với Supabase và Workers AI giả (gồm retry, partial failure, RLS), và **migration chạy trên PostgreSQL thật (PGlite + pgvector)** để kiểm tra RLS giữa hai người dùng.
+Những gì vitest kiểm tra: ước lượng CPU mỗi lô (`test/cpu-budget.test.ts` in số ms), cắt đoạn, kiểm tra trích dẫn, validate đầu vào, chia lô, retry/timeout, tách chữ PDF bằng pdf.js thật, API nạp/hỏi/xóa với Supabase và Workers AI giả (gồm retry, partial failure, RLS), và **migration chạy trên PostgreSQL thật (PGlite + pgvector)** để kiểm tra RLS giữa hai người dùng.
 
 ## API
 

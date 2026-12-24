@@ -124,6 +124,11 @@ describe("migration Supabase", () => {
     expect(rows[0]!.similarity).toBeCloseTo(1);
   });
 
+  it("dù Supabase tự cấp mọi quyền mặc định, authenticated không TRUNCATE được (TRUNCATE bỏ qua RLS)", async () => {
+    await expect(as(USER_A, () => db.exec("truncate public.chunks"))).rejects.toThrow(/permission denied/);
+    await expect(as(USER_A, () => db.exec("truncate public.documents cascade"))).rejects.toThrow(/permission denied/);
+  });
+
   it("anon không gọi được match_documents", async () => {
     await expect(
       as(null, () => db.query("select * from public.match_documents($1, $2::uuid[])", [unit(0), `{${docA}}`])),

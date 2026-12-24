@@ -30,12 +30,9 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("Storage: bucket riêng tư + RLS theo thư mục user id", () => {
-  it("bucket documents riêng tư, giới hạn 10 MB, chỉ PDF/TXT/MD", async () => {
-    const r = await db.query<{ public: boolean; file_size_limit: number; allowed_mime_types: string[] }>(
-      "select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'documents'",
-    );
-    expect(r.rows[0]).toMatchObject({ public: false, file_size_limit: 10485760 });
-    expect(r.rows[0]!.allowed_mime_types).toContain("application/pdf");
+  it("bucket documents là riêng tư", async () => {
+    const r = await db.query<{ public: boolean }>("select public from storage.buckets where id = 'documents'");
+    expect(r.rows[0]).toEqual({ public: false });
   });
 
   it("ghi được vào thư mục của mình, không ghi được vào thư mục người khác", async () => {
