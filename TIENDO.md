@@ -129,6 +129,10 @@ Worker và migration khớp đề. Đã sửa ở giao diện (lỗi 1–3 có k
 - Đã chạy thật: 4 type check, 16 file / 101 test, build, `npm run e2e` 34/34, smoke test, `npm audit` 0 lỗ hổng.
 - Thử lại `wrangler dev` có AI: vẫn báo chưa có subdomain `workers.dev`.
 
+## (n) Đưa lên GitHub — 24/12/2026 — XONG
+- Rà lịch sử: không có key, không có `.dev.vars`. Email tác giả đổi sang noreply theo yêu cầu người dùng, nên mã commit ghi ở các mục trên (nếu có) là mã cũ.
+- Push nhánh `main`. Clone mới từ GitHub, `npm ci`, 4 type check, 101 test, build: đạt.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 1b (subdomain workers.dev) -> 1c (`npm run e2e:ai`) -> 2 (Supabase) -> 3 (.dev.vars) -> 4–6.
 - Sau 1c: xem kết quả, chỉnh `MATCH_THRESHOLD`/prompt nếu cần. Chưa kiểm tra: AI thật, Supabase thật, CPU trên Cloudflare, deploy.

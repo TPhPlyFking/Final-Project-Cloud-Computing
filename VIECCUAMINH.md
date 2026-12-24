@@ -79,10 +79,10 @@ Cloudflare Dashboard → Workers & Pages → `mini-notebook` → Metrics / Obser
 - Project Supabase gói Free bị tạm dừng sau 1 tuần không hoạt động: vào dashboard bấm Restore trước demo.
 - Workers AI có 10.000 neuron/ngày (reset 00:00 UTC, tức 7:00 sáng giờ Việt Nam). Với Llama 4 Scout, ước tính tối đa ~90 neuron mỗi câu hỏi (khoảng 100 câu/ngày); đừng thử quá nhiều ngay trước demo.
 
-## 8. Commit / push
-Mình chỉ commit local, **chưa push**. Khi tạo repo GitHub:
-```bash
-git remote add origin <url-repo>
-git push -u origin master
-```
-`.dev.vars` đã nằm trong `.gitignore`; kiểm tra lại bằng `git status` trước khi push.
+## 8. GitHub — ✅ ĐÃ PUSH (24/12/2026)
+Repo: https://github.com/TPhPlyFking/Final-Project-Cloud-Computing (công khai, nhánh `main`).
+- `.dev.vars` đã nằm trong `.gitignore`; vẫn nên xem `git status` trước mỗi lần push.
+- Commit dùng email noreply của GitHub để không lộ email thật. Máy khác clone về thì đặt lại trước khi commit:
+  ```bash
+  git config user.email "<id>+<tên-github>@users.noreply.github.com"   # xem ở GitHub → Settings → Emails
+  ```
