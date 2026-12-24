@@ -17,7 +17,6 @@ export function makeEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
     EMBEDDING_MODEL: "@cf/baai/bge-m3",
     LLM_MODEL: "@cf/meta/llama-4-scout-17b-16e-instruct",
-    CHUNK_SIZE: "900",
     CHUNK_MIN_SIZE: "800",
     CHUNK_MAX_SIZE: "1000",
     CHUNK_OVERLAP: "150",

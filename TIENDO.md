@@ -133,6 +133,16 @@ Worker và migration khớp đề. Đã sửa ở giao diện (lỗi 1–3 có k
 - Rà lịch sử: không có key, không có `.dev.vars`. Email tác giả đổi sang noreply theo yêu cầu người dùng, nên mã commit ghi ở các mục trên (nếu có) là mã cũ.
 - Push nhánh `main`. Clone mới từ GitHub, `npm ci`, 4 type check, 101 test, build: đạt.
 
+## (o) Sửa trích dẫn, gửi lại ở trình duyệt, tài liệu theo giáo trình — 24/12/2026 — XONG
+1. Nguồn theo từng câu trả lời: bấm [n] ở câu nào hiện nguồn của câu đó; câu hỏi mới xóa nguồn cũ ngay khi gửi. E2E mới: 3 kiểm tra hỏng trên code cũ, đạt trên code mới.
+2. `docs/kien-truc.md` mục 4 viết lại theo tài liệu môn học (4 tầng, 5 thành phần anatomy, access/intracloud, SLA/QoS, Public Cloud). SLA tra trên trang chính thức: Supabase Free không có cam kết uptime, Cloudflare không nêu cam kết cho Workers Free.
+3. Trình duyệt: timeout (POST /pages 60 s, PATCH 15 s) + gửi tối đa 3 lần (0,5 s; 1 s), chỉ cho hai thao tác này. Không gửi lại khi Worker đã trả lỗi JSON (Worker đã tự thử 3 lần). `retry.ts` chuyển sang `src/shared/`. `test/web-api.test.ts`: 6/8 test hỏng trên code cũ (2 test còn lại canh hành vi không gửi lại).
+4. Bỏ `CHUNK_SIZE` (`test/config.test.ts`: 2/3 test hỏng trên code cũ). Thêm `.claude/` vào `.gitignore`.
+5. `npm run load:health` (tối đa 20 cùng lúc, 500 yêu cầu; chặn địa chỉ không phải local nếu thiếu `--cloud`) và `eval/` (15 câu, 3 câu không có trong tài liệu; test đối chiếu đáp án với đúng trang bằng pdf.js). Chạy thử local: 0/100 lỗi. **Chưa chạy trên cloud.**
+6. `docs/bao-cao.md`: khung báo cáo, chỗ chưa có số liệu ghi "chưa đo".
+- Đã chạy thật: `npm run check` (20 file / 120 test, build), `npm run e2e` 39/39, smoke test.
+- Lưu ý: chạy Vitest khi thư mục hiện hành ghi `d:` thường có lần báo `Cannot read properties of undefined (reading 'config')`; vào lại bằng `D:` là hết.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 1b (subdomain workers.dev) -> 1c (`npm run e2e:ai`) -> 2 (Supabase) -> 3 (.dev.vars) -> 4–6.
 - Sau 1c: xem kết quả, chỉnh `MATCH_THRESHOLD`/prompt nếu cần. Chưa kiểm tra: AI thật, Supabase thật, CPU trên Cloudflare, deploy.

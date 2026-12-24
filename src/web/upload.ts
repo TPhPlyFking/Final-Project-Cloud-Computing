@@ -71,8 +71,8 @@ export async function uploadFile(file: File): Promise<void> {
     setTimeout(hideProgress, 1500);
     if (storageWarning) showError(storageWarning);
   } catch (err) {
-    hideProgress();
     if (doc) await api(`/api/documents/${doc.id}`, { method: "PATCH", body: { status: "error" } }).catch(() => undefined);
+    hideProgress(); // PATCH ở trên có thể phải gửi lại vài giây: giữ thanh tiến độ tới lúc đó
     const msg = err instanceof ApiError || err instanceof Error ? err.message : "Tải tài liệu thất bại.";
     await refreshDocuments(); // cập nhật trạng thái "lỗi" trước khi báo
     showError(`Không nạp được "${file.name}": ${msg}`);

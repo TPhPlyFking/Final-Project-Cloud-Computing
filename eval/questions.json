@@ -1,0 +1,20 @@
+{
+  "note": "Bộ 15 câu hỏi có đáp án: 12 câu có trong tài liệu, 3 câu không có. Tài liệu hư cấu nên model không thể trả lời đúng bằng kiến thức sẵn có. evidence là nguyên văn trên trang nguồn; must_include là các cụm bắt buộc có trong câu trả lời.",
+  "questions": [
+    { "id": 1, "question": "Thứ Bảy phòng máy Hải Âu mở cửa lúc mấy giờ?", "answer": "8 giờ 05 (đến 11 giờ 35)", "file": "quy-che-phong-may.pdf", "page": 1, "evidence": "Thứ Bảy chỉ mở buổi sáng, từ 8 giờ 05 đến 11 giờ 35", "must_include": ["8", "05"] },
+    { "id": 2, "question": "Phòng máy Hải Âu có bao nhiêu máy tính để bàn?", "answer": "46 máy", "file": "quy-che-phong-may.pdf", "page": 1, "evidence": "có 46 máy tính để bàn", "must_include": ["46"] },
+    { "id": 3, "question": "Ai phụ trách phòng máy?", "answer": "Thầy Đỗ Quang Lâm", "file": "quy-che-phong-may.pdf", "page": 1, "evidence": "Người phụ trách phòng máy là thầy Đỗ Quang Lâm", "must_include": ["Đỗ Quang Lâm"] },
+    { "id": 4, "question": "Mỗi lượt đặt máy kéo dài bao lâu?", "answer": "90 phút (gia hạn một lần thêm 45 phút)", "file": "quy-che-phong-may.pdf", "page": 2, "evidence": "Mỗi lượt đặt kéo dài 90 phút", "must_include": ["90"] },
+    { "id": 5, "question": "Đến trễ bao nhiêu phút thì bị hủy lượt đặt máy?", "answer": "Quá 12 phút", "file": "quy-che-phong-may.pdf", "page": 2, "evidence": "Nếu đến trễ quá 12 phút, lượt đặt bị hủy", "must_include": ["12"] },
+    { "id": 6, "question": "Hết lượt in miễn phí thì in một trang đen trắng tốn bao nhiêu tiền?", "answer": "650 đồng", "file": "quy-che-phong-may.pdf", "page": 2, "evidence": "phí in là 650 đồng một trang đen trắng", "must_include": ["650"] },
+    { "id": 7, "question": "Mỗi tài khoản được lưu bao nhiêu dữ liệu trên máy chủ?", "answer": "8 GB", "file": "quy-che-phong-may.pdf", "page": 3, "evidence": "Mỗi tài khoản có 8 GB lưu trữ", "must_include": ["8 GB"] },
+    { "id": 8, "question": "Dữ liệu trong ổ D bị xóa lúc nào?", "answer": "23 giờ mỗi ngày", "file": "quy-che-phong-may.pdf", "page": 3, "evidence": "bị xóa tự động vào 23 giờ mỗi ngày", "must_include": ["23"] },
+    { "id": 9, "question": "Mang đồ ăn vào phòng máy lần thứ hai thì bị phạt thế nào?", "answer": "Khóa thẻ 14 ngày", "file": "quy-che-phong-may.pdf", "page": 3, "evidence": "khóa thẻ 14 ngày ở lần thứ hai", "must_include": ["14 ngày"] },
+    { "id": 10, "question": "Trưởng nhóm dự án Cánh Buồm là ai?", "answer": "Phan Gia Hòa", "file": "bien-ban-du-an.txt", "page": 1, "evidence": "Trưởng nhóm là bạn Phan Gia Hòa", "must_include": ["Phan Gia Hòa"] },
+    { "id": 11, "question": "Ngân sách của dự án Cánh Buồm là bao nhiêu?", "answer": "17 triệu đồng", "file": "bien-ban-du-an.txt", "page": 1, "evidence": "Ngân sách được duyệt là 17 triệu đồng", "must_include": ["17 triệu"] },
+    { "id": 12, "question": "Buổi họp kế tiếp của dự án Cánh Buồm diễn ra ở phòng nào?", "answer": "Phòng B209", "file": "bien-ban-du-an.txt", "page": 1, "evidence": "thứ Tư tại phòng B209", "must_include": ["B209"] },
+    { "id": 13, "question": "Phòng máy có cho mượn tai nghe không?", "answer": null, "not_in_documents": ["tai nghe"] },
+    { "id": 14, "question": "Dự án Cánh Buồm được đăng lên kho ứng dụng nào?", "answer": null, "not_in_documents": ["kho ứng dụng", "App Store", "Google Play"] },
+    { "id": 15, "question": "Đỉnh núi cao nhất Việt Nam cao bao nhiêu mét?", "answer": null, "not_in_documents": ["đỉnh núi", "Fansipan", "Phan Xi Păng"] }
+  ]
+}

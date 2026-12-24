@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .wrangler/
+.claude/
 .env
 .env.*
 .dev.vars

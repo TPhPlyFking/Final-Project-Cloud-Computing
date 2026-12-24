@@ -2,7 +2,7 @@
 // Header: apikey = publishable key, Authorization = Bearer <access token của người dùng>.
 // => Mọi truy vấn chạy dưới vai trò `authenticated` và bị RLS giới hạn. Không dùng service_role.
 import { AppError } from "./errors";
-import { TransientError, withRetry } from "./retry";
+import { TransientError, withRetry } from "../shared/retry";
 import type { FileType } from "../shared/limits";
 
 export const DB_TIMEOUT_MS = 8000;

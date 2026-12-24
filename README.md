@@ -4,13 +4,15 @@
 
 - **Dịch vụ cloud:** Cloudflare Workers (API + trang tĩnh), Cloudflare Workers AI (embedding + LLM), Supabase (PostgreSQL + pgvector, Auth, Storage).
 - **Kiến trúc chi tiết, mô hình dịch vụ, NIST, multitenancy:** [docs/kien-truc.md](docs/kien-truc.md)
+- **Khung báo cáo:** [docs/bao-cao.md](docs/bao-cao.md) · **Bộ câu hỏi đánh giá:** [eval/README.md](eval/README.md)
 - **Tiến độ và những gì đã kiểm tra:** [TIENDO.md](TIENDO.md) · **Việc cần tài khoản:** [VIECCUAMINH.md](VIECCUAMINH.md)
 
 ## Cấu trúc thư mục
 
 ```
 src/
-  shared/        Dùng chung cho trình duyệt và Worker: giới hạn, chia lô, đường dẫn Storage
+  shared/        Dùng chung cho trình duyệt và Worker: giới hạn, chia lô, đường dẫn Storage,
+                 retry.ts (timeout + gửi lại sau 0,5 s, 1 s; tối đa 3 lần)
   worker/        Lớp xử lý (Cloudflare Worker)
     index.ts       entry, log mỗi yêu cầu
     routes.ts      định tuyến + các API
@@ -20,7 +22,6 @@ src/
     chunk.ts       cắt đoạn 800–1000 ký tự, chồng 150
     citations.ts   prompt có đánh số, lọc trích dẫn
     validate.ts    kiểm tra đầu vào
-    retry.ts       timeout + retry (0,5 s, 1 s; tối đa 3 lần)
     errors.ts, log.ts, config.ts
   web/           Lớp giao diện (HTML/CSS/TS thuần, Vite build)
     index.html, styles.css, main.ts
@@ -30,7 +31,8 @@ src/
 supabase/migrations/   Lớp dữ liệu: bảng, RLS, match_documents, Storage
 test/                  Vitest (unit, API với Supabase/AI giả, migration trên PGlite)
 scripts/               Supabase giả (Node), E2E trình duyệt, smoke test API
-docs/kien-truc.md
+eval/                  Bộ 15 câu hỏi có đáp án và tài liệu mẫu (hư cấu)
+docs/kien-truc.md, docs/bao-cao.md
 ```
 
 ## Yêu cầu
@@ -72,7 +74,7 @@ Muốn sửa giao diện với hot reload: chạy `npm run dev` (Worker ở cổ
 | `SUPABASE_PUBLISHABLE_KEY` | `.dev.vars` / `wrangler secret` | — | Publishable key (công khai được, quyền do RLS quyết định). **Không dùng secret/service_role key.** |
 | `EMBEDDING_MODEL` | `wrangler.jsonc` | `@cf/baai/bge-m3` | Model embedding (1024 chiều, phải khớp `vector(1024)`) |
 | `LLM_MODEL` | `wrangler.jsonc` | `@cf/meta/llama-4-scout-17b-16e-instruct` | Model sinh câu trả lời. Model trong đề (`llama-3.1-8b-instruct-fp8-fast`) không còn trên Workers AI. Xem model dùng được: `npx wrangler ai models` |
-| `CHUNK_SIZE` / `CHUNK_MIN_SIZE` / `CHUNK_MAX_SIZE` | `wrangler.jsonc` | 900 / 800 / 1000 | Độ dài đoạn (ký tự) |
+| `CHUNK_MIN_SIZE` / `CHUNK_MAX_SIZE` | `wrangler.jsonc` | 800 / 1000 | Độ dài tối thiểu / tối đa của một đoạn (ký tự) |
 | `CHUNK_OVERLAP` | `wrangler.jsonc` | 150 | Số ký tự chồng giữa hai đoạn |
 | `MATCH_THRESHOLD` | `wrangler.jsonc` | 0.45 | Ngưỡng cosine tối thiểu |
 | `MATCH_COUNT` | `wrangler.jsonc` | 5 | Số đoạn tối đa đưa vào LLM |
@@ -87,6 +89,7 @@ Sửa `vars` ở **cả** phần gốc và `env.offline` trong `wrangler.jsonc`,
 npm run check       # type check (4 tsconfig) + vitest + vite build
 npm test            # chỉ vitest
 npm run e2e         # E2E giao diện: cần chạy trước mock:supabase và dev:mock
+npm run load:health # thử tải nhỏ /api/health (tối đa 20 yêu cầu cùng lúc), cần dev:mock hoặc dev:offline
 npm run e2e:ai      # E2E với Workers AI thật (tốn neuron): cần mock:supabase và dev:mock-ai
 bash scripts/smoke-api.sh   # gọi thử API bằng curl (với dev:mock)
 ```
@@ -128,7 +131,7 @@ Gợi ý cho nhóm 5 người; nhóm ít người hơn thì gộp các module. M
 |--------|----------------|-----------|------|---------------|
 | **1. Giao diện** | TV1 | `src/web/*` (trừ pdf), `styles.css` | `npm run e2e` | Lớp giao diện, responsive, `textContent`, CSP |
 | **2. Nạp tài liệu phía trình duyệt** | TV2 | `src/web/upload.ts`, `extract.ts`, `pdf*.ts`, `src/shared/batching.ts` | `test/pdf.test.ts`, `test/batching.test.ts` | Vì sao tách PDF ở trình duyệt (10 ms CPU), chia lô |
-| **3. API Worker** | TV3 | `src/worker/routes.ts`, `auth.ts`, `validate.ts`, `errors.ts`, `log.ts`, `retry.ts` | `test/routes`, `auth`, `validate`, `retry`, `documents.test.ts` | Serverless, timeout/retry/idempotency, partial failure, log |
+| **3. API Worker** | TV3 | `src/worker/routes.ts`, `auth.ts`, `validate.ts`, `errors.ts`, `log.ts`, `src/shared/retry.ts` | `test/routes`, `auth`, `validate`, `retry`, `documents.test.ts` | Serverless, timeout/retry/idempotency, partial failure, log |
 | **4. AI và truy xuất (RAG)** | TV4 | `src/worker/chunk.ts`, `ai.ts`, `citations.ts` | `test/chunk`, `citations`, `ask.test.ts` | Embedding, ngưỡng, prompt injection, trích dẫn, neuron |
 | **5. Dữ liệu và bảo mật** | TV5 | `supabase/migrations/*`, `src/worker/db.ts`, `src/web/storage.ts` | `test/migrations`, `storage-migration.test.ts` | pgvector, RLS, security invoker, multitenancy, Storage |
 

@@ -1,0 +1,7 @@
+BIÊN BẢN HỌP DỰ ÁN CÁNH BUỒM (nội dung hư cấu, chỉ dùng để đánh giá hỏi đáp)
+
+Dự án Cánh Buồm xây dựng ứng dụng nhắc lịch học cho sinh viên. Trưởng nhóm là bạn Phan Gia Hòa, nhóm có 6 thành viên.
+
+Ngân sách được duyệt là 17 triệu đồng, trong đó 4 triệu đồng dành cho thiết kế giao diện. Nhóm thống nhất dùng cơ sở dữ liệu PostgreSQL vì cả nhóm đã quen.
+
+Bản thử nghiệm đầu tiên phải xong trước ngày 19 tháng 3. Buổi họp kế tiếp diễn ra lúc 15 giờ 30 thứ Tư tại phòng B209.

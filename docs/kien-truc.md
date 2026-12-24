@@ -111,16 +111,62 @@ Hai điểm nằm ngoài mô hình 3 lớp thuần, ghi lại cho trung thực:
 
 ---
 
-## 4. Bốn tầng kiến trúc cloud
+## 4. Kiến trúc cloud theo tài liệu môn học
 
-Dùng mô hình 4 tầng phổ biến trong giáo trình (Zhang, Cheng & Boutaba, 2010, *Cloud computing: state-of-the-art and research challenges*): phần cứng/trung tâm dữ liệu → hạ tầng → nền tảng → ứng dụng.
+Nguồn: *Cloud Architecture* (Chapter 3) trang 1, 2, 3, 6 và *Cloud Fundamentals* (Chapter 2) trang 4. Architecture mô tả cách hệ thống hoạt động và sự phụ thuộc giữa 4 tầng; Anatomy mô tả 5 thành phần cấu tạo bên trong Cloud.
 
-| Tầng | Trong project | Ai quản lý |
-|------|---------------|-----------|
-| **Ứng dụng** (application) | Mini Notebook: giao diện + API hỏi đáp | Nhóm mình |
-| **Nền tảng** (platform) | Runtime Cloudflare Workers, Workers AI (API gọi model), PostgreSQL + PostgREST + pgvector của Supabase, Supabase Auth, Supabase Storage | Cloudflare, Supabase |
-| **Hạ tầng** (infrastructure) | Máy ảo, lưu trữ, mạng mà Cloudflare và Supabase dùng để chạy các dịch vụ trên | Nhà cung cấp. **Project không thao tác trực tiếp** với tầng này: không tạo VM, không cấu hình mạng. |
-| **Phần cứng / trung tâm dữ liệu** | Máy chủ, GPU (cho Workers AI), trung tâm dữ liệu của nhà cung cấp | Nhà cung cấp. **Project không thể hiện**, chỉ biết là có tồn tại. |
+### 4.1. Bốn tầng (Architecture)
+
+| Tầng | Vai trò | Trong project | Ai quản lý |
+|------|---------|---------------|-----------|
+| **User/Client** | Phương tiện truy cập dịch vụ | Trình duyệt trên laptop hoặc điện thoại. Trình duyệt tự tách chữ PDF và chia lô, nhưng vẫn cần cloud để đăng nhập, tìm kiếm và trả lời, nên gần với *thin client* hơn *thick client*. | Người dùng (thiết bị), nhóm mình (mã giao diện) |
+| **Network** | Truyền yêu cầu và dữ liệu giữa người dùng và Cloud | Internet, giao thức HTTPS. Project **không dùng** VPN hay mạng LAN riêng. | Nhà mạng, Cloudflare, Supabase |
+| **Cloud Management** | Điều phối, cấp phát và tối ưu tài nguyên | Cloudflare tự chạy và tăng giảm số bản Worker, cấp GPU cho Workers AI; Supabase vận hành database. Nhóm chỉ khai báo cấu hình (`wrangler.jsonc`, migration) và xem dashboard, **không tự viết** phần scheduling hay provisioning. | Cloudflare, Supabase |
+| **Hardware Resource** | Tài nguyên tính toán và lưu trữ vật lý | Máy chủ, GPU, ổ đĩa, trung tâm dữ liệu của hai nhà cung cấp. **Project không thao tác trực tiếp** và không biết vị trí cụ thể. | Cloudflare, Supabase |
+
+Ví dụ một câu hỏi đi qua 4 tầng: người dùng bấm "Hỏi" trên trình duyệt (tầng 1) → yêu cầu đi qua Internet (tầng 2) → Cloudflare chọn nơi chạy Worker và nơi chạy model (tầng 3) → máy chủ và GPU xử lý, ổ đĩa trả dữ liệu (tầng 4).
+
+### 4.2. Năm thành phần (Anatomy)
+
+| Thành phần | Vai trò | Trong project |
+|-----------|---------|---------------|
+| **Application** | Chức năng cho người dùng cuối | Mini Notebook: giao diện, API nạp tài liệu và hỏi đáp |
+| **Platform** | Môi trường thực thi ứng dụng | Runtime Cloudflare Workers, Workers AI, PostgreSQL + pgvector, Auth và Storage của Supabase |
+| **Virtualized Infrastructure** | Tài nguyên tính toán và lưu trữ logic | Nhà cung cấp quản lý. **Project không thể hiện**: không tạo VM hay ổ đĩa ảo. |
+| **Virtualization** | Trừu tượng hóa tài nguyên vật lý thành tài nguyên logic | **Project không thể hiện** hypervisor. Worker của các khách hàng được cách ly bằng V8 isolate, là cách cách ly ở mức runtime chứ không phải mỗi khách hàng một máy ảo. |
+| **Physical Hardware** | Tài nguyên vật lý | CPU, RAM, GPU, ổ đĩa của nhà cung cấp. **Project không thể hiện.** |
+
+### 4.3. Kết nối mạng: Access và Intracloud
+
+| Kết nối | Nhóm | Ghi chú |
+|---------|------|---------|
+| Trình duyệt → Cloudflare (trang tĩnh, `/api/*`) | **Access Networking** (Public Cloud Access) | Qua Internet, HTTPS |
+| Trình duyệt → Supabase Auth, Storage | **Access Networking** (Public Cloud Access) | Qua Internet, HTTPS |
+| Worker → Workers AI (binding `AI`) | **Intracloud Networking** (Public Intracloud) | Hai dịch vụ cùng nhà cung cấp Cloudflare |
+| PostgREST/Auth/Storage → PostgreSQL bên trong Supabase | **Intracloud Networking** (Public Intracloud) | Do Supabase quản lý; nhóm không cấu hình và không quan sát được |
+| **Worker → Supabase** | **Không phải intracloud** | Đi qua Internet giữa **hai nhà cung cấp** khác nhau (HTTPS). Cũng không phải Access Networking, vì đây không phải người dùng truy cập dịch vụ. Tài liệu môn học không có nhóm riêng cho trường hợp này. |
+
+Hệ quả của kết nối Worker → Supabase: độ trễ và tính sẵn sàng phụ thuộc đường truyền giữa hai nhà cung cấp. Vì vậy code đặt timeout 8 giây, gửi lại có giới hạn (mục 8) và chuyển JWT của người dùng để RLS kiểm tra quyền. Độ trễ thật của đoạn này: **chưa đo**.
+
+### 4.4. SLA, QoS và Governance
+
+| Khái niệm | Trong project |
+|-----------|---------------|
+| **Cloud Governance** (chính sách, mục tiêu) | Chỉ dùng gói Free; không dùng khóa `service_role`; giới hạn 10 MB/file, 50 trang, 500 ký tự/câu hỏi; không ghi nội dung tài liệu vào log. |
+| **SLA** (cam kết của nhà cung cấp) | **Project không có SLA uptime.** Supabase chỉ cam kết 99,9% cho gói Enterprise; bảng giá ghi gói Free "Not included". Với Cloudflare, SLA uptime công bố áp dụng cho khách hàng gói Business; trang giá và giới hạn của Workers không nêu cam kết nào cho Workers Free. Nhóm cũng không cam kết SLA với người dùng. |
+| **Cloud Management** (vận hành, giám sát) | Worker ghi log JSON mỗi yêu cầu (`status`, `ms`, mã lỗi); dashboard của Cloudflare và Supabase. |
+| **QoS** (chất lượng đo được) | Ba chỉ số dự định đo: thời gian phản hồi, tỷ lệ lỗi (`npm run load:health`) và uptime. Trên cloud: **chưa đo**. |
+
+Nguồn SLA (đọc ngày 24/12/2026): [supabase.com/sla](https://supabase.com/sla), [supabase.com/pricing](https://supabase.com/pricing), [cloudflare.com/business-sla](https://www.cloudflare.com/business-sla/), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
+
+### 4.5. Mô hình triển khai
+
+Project dùng **Public Cloud**: Cloudflare và Supabase đều phục vụ khách hàng nói chung, nhóm thuê dịch vụ qua Internet.
+
+- Không phải **Private** hay **Community**: không có hạ tầng dành riêng cho một tổ chức hay một nhóm tổ chức.
+- Không gọi là **Hybrid** theo ví dụ của tài liệu (Private + Public): project dùng hai nhà cung cấp nhưng cả hai đều là Public Cloud.
+
+Mô hình triển khai (ai được dùng cloud) khác với mô hình dịch vụ (được cung cấp tài nguyên gì), trình bày ở mục 5.
 
 ---
 
@@ -174,8 +220,9 @@ Ghi chú: ranh giới giữa PaaS, BaaS và SaaS với các dịch vụ “manag
 
 | Kỹ thuật | Ở đâu | Cách làm |
 |---------|-------|---------|
-| **Timeout** | `src/worker/retry.ts`, `db.ts`, `ai.ts` | Supabase 8 s (`AbortSignal.timeout`), embedding 20 s, LLM 30 s. |
+| **Timeout** | `src/shared/retry.ts`, `src/worker/db.ts`, `ai.ts`, `src/web/api.ts` | Worker: Supabase 8 s (`AbortSignal.timeout`), embedding 20 s, LLM 30 s. Trình duyệt: `POST /pages` 60 s, `PATCH` 15 s cho mỗi lần gửi. |
 | **Retry có giới hạn** | `withRetry` | Tối đa 3 lần, chờ 0,5 s rồi 1 s. Chỉ gửi lại khi lỗi tạm thời: timeout, lỗi mạng, HTTP 5xx/429. |
+| **Gửi lại ở trình duyệt** | `src/web/api.ts` | Chỉ `POST /pages` và `PATCH`, tối đa 3 lần (0,5 s; 1 s), khi mất mạng, hết thời gian chờ, hoặc lỗi 5xx/429 không phải do Worker trả. Nếu Worker đã trả lỗi JSON thì **không** gửi lại, vì Worker đã tự thử 3 lần; gửi lại nữa sẽ thành 9 lần và tốn thêm neuron. |
 | **Chỉ gửi lại thao tác an toàn** | `db.ts` (`retry: true/false`) | Được gửi lại: đọc, `UPSERT chunks` theo khóa duy nhất, `PATCH` đặt trạng thái, `DELETE` theo id, sinh embedding. **Không** gửi lại: tạo tài liệu (mỗi lần sinh id mới), gọi LLM (tốn neuron). |
 | **Idempotency** | Khóa `unique (document_id, page, chunk_index)` | Gửi lại cùng một lô không tạo bản ghi trùng (có test). |
 | **Partial failure** | `routes.ts`, `upload.ts` | Workers AI lỗi thì nạp/hỏi trả 503 với lời nhắn dễ hiểu, tài liệu chuyển sang `error`, nhưng danh sách và xóa vẫn chạy (chỉ cần database). Storage lỗi khi tải lên thì vẫn tạo chỉ mục và chỉ cảnh báo. |
@@ -211,6 +258,7 @@ Ghi chú: ranh giới giữa PaaS, BaaS và SaaS với các dịch vụ “manag
 - **Đổi model LLM so với đề:** đề yêu cầu mặc định `@cf/meta/llama-3.1-8b-instruct-fp8-fast`, nhưng ngày 24/12/2026 lệnh `npx wrangler ai models` (danh sách model tài khoản dùng được) không còn model này, trang tài liệu của nó trả 404. Mặc định đã đổi sang `@cf/meta/llama-4-scout-17b-16e-instruct`: cùng họ Meta Llama, có trong danh sách, không yêu cầu gói trả phí, không có nhãn Beta; theo `wrangler types` nó nhận `messages` và trả `response: string` như model cũ. Đánh đổi: đắt neuron hơn (xem mục 9). Code đọc được cả kiểu đầu ra OpenAI (`choices[0].message.content`) nên đổi sang model khác chỉ cần sửa biến `LLM_MODEL`.
 - Chưa chạy thử model thật (tài khoản Cloudflare chưa có subdomain `workers.dev`; đã có sẵn `npm run e2e:ai` để kiểm tra), nên chất lượng trả lời tiếng Việt và việc tuân thủ định dạng [n] chưa được kiểm chứng.
 - Ngưỡng tương đồng `MATCH_THRESHOLD = 0.45` là giá trị khởi đầu, cần chỉnh theo dữ liệu thật.
+- Chưa có số đo trên cloud: thời gian phản hồi, tỷ lệ lỗi, uptime và độ chính xác trên bộ 15 câu hỏi (`eval/`) đều **chưa đo**. Khung ghi kết quả ở `docs/bao-cao.md`.
 - Không hỗ trợ PDF scan (cần OCR), podcast hay cộng tác nhiều người: nằm ngoài phạm vi đề.
 - Nếu người dùng đóng tab giữa chừng khi đang nạp, tài liệu giữ trạng thái `processing`; người dùng có thể xóa.
 - Nếu Storage lỗi khi xóa, có thể còn file mồ côi (app có báo; chưa có dọn dẹp tự động).

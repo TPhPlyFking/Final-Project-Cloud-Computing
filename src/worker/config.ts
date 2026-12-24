@@ -14,7 +14,6 @@ export interface AppEnv {
   SUPABASE_PUBLISHABLE_KEY?: string;
   EMBEDDING_MODEL: string;
   LLM_MODEL: string;
-  CHUNK_SIZE: string;
   CHUNK_MIN_SIZE: string;
   CHUNK_MAX_SIZE: string;
   CHUNK_OVERLAP: string;
@@ -28,7 +27,7 @@ export interface AppConfig {
   supabaseKey: string;
   embeddingModel: string;
   llmModel: string;
-  chunk: { target: number; min: number; max: number; overlap: number };
+  chunk: { min: number; max: number; overlap: number };
   matchThreshold: number;
   matchCount: number;
   llmMaxTokens: number;
@@ -45,7 +44,6 @@ export function readModelConfig(env: AppEnv): Omit<AppConfig, "supabaseUrl" | "s
     embeddingModel: env.EMBEDDING_MODEL || "@cf/baai/bge-m3",
     llmModel: env.LLM_MODEL || "@cf/meta/llama-4-scout-17b-16e-instruct",
     chunk: {
-      target: num(env.CHUNK_SIZE, 900),
       min: num(env.CHUNK_MIN_SIZE, 800),
       max: num(env.CHUNK_MAX_SIZE, 1000),
       overlap: num(env.CHUNK_OVERLAP, 150),

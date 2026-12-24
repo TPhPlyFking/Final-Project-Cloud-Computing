@@ -208,6 +208,51 @@ try {
   );
   check("Enter lúc đang ghép dấu không gửi câu hỏi", (await page.$$(".msg.user")).length === 8);
 
+  // 12b. Nguồn đúng với từng câu trả lời. Không có AI nên trả lời giả cho /api/ask ngay trong trình duyệt.
+  await page.$eval("#question", (e) => ((e as HTMLTextAreaElement).value = ""));
+  const fakeAnswer = (title: string, pageNo: number) => ({
+    status: 200,
+    body: {
+      answer: `Theo ${title} [1].`,
+      found: true,
+      citations: [{ n: 1, document_id: "d", title, page: pageNo, content: `Nguyên văn ${title}`, similarity: 0.9 }],
+    },
+  });
+  const replies: { status: number; body: unknown }[] = [
+    fakeAnswer("cau-mot.pdf", 3),
+    fakeAnswer("cau-hai.pdf", 7),
+    { status: 503, body: { error: { code: "AI_UNAVAILABLE", message: "Dịch vụ AI đang lỗi." } } },
+  ];
+  await page.setRequestInterception(true);
+  page.on("request", (r) => {
+    if (r.isInterceptResolutionHandled()) return;
+    const reply = r.url().endsWith("/api/ask") ? replies.shift() : undefined;
+    if (!reply) return void r.continue();
+    void r.respond({ status: reply.status, contentType: "application/json", body: JSON.stringify(reply.body) });
+  });
+  const ask = async (question: string) => {
+    const before = (await page.$$(".msg.bot:not(.muted)")).length;
+    await page.type("#question", question);
+    await page.click("#ask-btn");
+    await page.waitForFunction((n) => document.querySelectorAll(".msg.bot:not(.muted)").length === n, { timeout: 5000 }, before + 1);
+  };
+  const sourceHeads = () => page.$$eval(".source-head", (els) => els.map((e) => e.textContent ?? ""));
+  await ask("Câu một");
+  await ask("Câu hai");
+  const cites = await page.$$(".msg.bot .cite");
+  await cites[0]!.click();
+  const firstSources = await sourceHeads();
+  check("bấm [1] ở câu trả lời cũ -> hiện nguồn của câu đó", firstSources.length === 1 && firstSources[0]!.includes("cau-mot.pdf · trang 3"), firstSources.join(","));
+  check("nguồn vừa bấm được làm nổi bật", (await page.$$(".source.highlight")).length === 1);
+  await cites[1]!.click();
+  const secondSources = await sourceHeads();
+  check("bấm [1] ở câu trả lời mới -> hiện nguồn của câu mới", secondSources.length === 1 && secondSources[0]!.includes("cau-hai.pdf · trang 7"), secondSources.join(","));
+  await ask("Câu ba bị lỗi");
+  check("câu hỏi mới bị lỗi -> không để lại nguồn của câu trước", (await sourceHeads()).length === 0 && (await visible(page, "#sources-empty")), (await sourceHeads()).join(","));
+  await cites[0]!.click();
+  check("sau câu lỗi vẫn xem lại được nguồn của câu cũ", (await sourceHeads()).join().includes("cau-mot.pdf"));
+  await page.type("#question", "đang gõ dở");
+
   // 13. Đăng xuất: người đăng nhập sau không được thấy nội dung của người trước
   await page.click("#logout-btn");
   await page.waitForSelector("#auth-view:not([hidden])", { timeout: 5000 });

@@ -1,7 +1,7 @@
 // Gọi Workers AI: sinh embedding (bge-m3) và sinh câu trả lời (LLM).
 import type { AiBinding } from "./config";
 import { AppError } from "./errors";
-import { TransientError, withRetry, withTimeout } from "./retry";
+import { TransientError, withRetry, withTimeout } from "../shared/retry";
 
 /** bge-m3 trả vector 1024 chiều (theo model card BAAI/bge-m3); kiểm tra lúc chạy. */
 export const EMBEDDING_DIMENSIONS = 1024;

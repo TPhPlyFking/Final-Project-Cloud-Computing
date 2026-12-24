@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RETRY_DELAYS_MS, TimeoutError, TransientError, isRetryable, withRetry, withTimeout } from "../src/worker/retry";
+import { RETRY_DELAYS_MS, TimeoutError, TransientError, isRetryable, withRetry, withTimeout } from "../src/shared/retry";
 
 describe("withRetry", () => {
   it("chính sách: tối đa 3 lần, chờ 0,5 s rồi 1 s", async () => {

@@ -75,6 +75,12 @@ Sau khi deploy:
 Cloudflare Dashboard → Workers & Pages → `mini-notebook` → Metrics / Observability: xem CPU time của `POST /api/documents/:id/pages`.
 Ước lượng trên máy dev là khoảng 3,5–4 ms mỗi lô 12.000 ký tự (`test/cpu-budget.test.ts`). Nếu số thật gần hoặc vượt 10 ms (lỗi "Exceeded CPU" / 1102), giảm `maxBatchChars` trong `src/shared/limits.ts` (ví dụ 8.000) rồi deploy lại.
 
+### 6b. Lấy số liệu cho báo cáo (sau khi deploy)
+```bash
+npm run load:health -- https://mini-notebook.<subdomain>.workers.dev --cloud
+```
+Mặc định 100 yêu cầu, tối đa 20 cùng lúc, chỉ gọi `/api/health` nên không tốn neuron. Sau đó hỏi 15 câu trong `eval/questions.json` (cách chấm ở `eval/README.md`) và điền kết quả vào `docs/bao-cao.md`.
+
 ## 7. Trước buổi demo
 - Project Supabase gói Free bị tạm dừng sau 1 tuần không hoạt động: vào dashboard bấm Restore trước demo.
 - Workers AI có 10.000 neuron/ngày (reset 00:00 UTC, tức 7:00 sáng giờ Việt Nam). Với Llama 4 Scout, ước tính tối đa ~90 neuron mỗi câu hỏi (khoảng 100 câu/ngày); đừng thử quá nhiều ngay trước demo.

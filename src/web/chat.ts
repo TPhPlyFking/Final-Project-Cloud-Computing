@@ -59,6 +59,7 @@ export function setupChat(switchToSources: () => void): void {
     const question = input.value.trim();
     if (!question) return;
     const messages = $("messages");
+    renderSources([]); // câu hỏi mới: bỏ nguồn của câu trước, kể cả khi câu này bị lỗi
     const ids = selectedDocumentIds();
     if (ids.length === 0) {
       messages.append(el("div", { className: "msg bot error", text: "Hãy chọn ít nhất một tài liệu đã sẵn sàng ở cột Tài liệu." }));
@@ -78,6 +79,8 @@ export function setupChat(switchToSources: () => void): void {
       pending.className = "msg bot";
       pending.replaceChildren(
         ...answerNodes(res.answer, res.citations, (n) => {
+          // Cột Nguồn có thể đang hiện nguồn của câu khác: dựng lại đúng nguồn của câu này rồi mới làm nổi bật.
+          renderSources(res.citations);
           switchToSources();
           highlightSource(n);
         }),
