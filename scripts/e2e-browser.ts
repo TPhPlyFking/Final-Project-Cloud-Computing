@@ -171,7 +171,8 @@ try {
   check("xóa tài liệu -> xóa file gốc trong Storage", !left.some((p) => p.endsWith("original.txt")), left.join(","));
 
   // 10. Điện thoại: 1 cột + tab
-  await page.setViewport({ width: 390, height: 844, isMobile: true });
+  await page.setViewport({ width: 390, height: 844, isMobile: true }); // đổi isMobile làm trang tải lại
+  await page.waitForSelector(".doc-item", { timeout: 5000 });
   check("điện thoại: hiện thanh tab", await visible(page, ".tabs"));
   check("điện thoại: chỉ hiện cột tài liệu", (await visible(page, "#col-docs")) && !(await visible(page, "#col-chat")));
   check("điện thoại: nút Xóa không bị cắt", await deleteButtonsFit(page));
@@ -179,11 +180,48 @@ try {
   check("điện thoại: chuyển sang tab hỏi đáp", (await visible(page, "#col-chat")) && !(await visible(page, "#col-docs")));
   await page.screenshot({ path: join(shots, "mobile.png") });
 
-  // 11. Đăng xuất
+  // 11. Hội thoại dài: ô nhập vẫn nằm trong màn hình
+  const askButtonVisible = () =>
+    page.evaluate(() => {
+      const box = document.querySelector("#ask-btn")!.getBoundingClientRect();
+      return box.height > 0 && box.bottom <= window.innerHeight;
+    });
+  await fetch(`${MOCK}/__test/ready`, { method: "POST" });
   await page.setViewport({ width: 1280, height: 800 });
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector(".doc-item .badge.ready", { timeout: 5000 });
+  for (let i = 1; i <= 8; i++) {
+    await page.type("#question", `Câu hỏi số ${i}`);
+    await page.click("#ask-btn");
+    await page.waitForFunction((n) => document.querySelectorAll(".msg.bot.error").length === n, { timeout: 5000 }, i);
+  }
+  check("máy tính: hội thoại dài không đẩy ô nhập khỏi màn hình", await askButtonVisible());
+  await page.setViewport({ width: 390, height: 844 }); // không đổi isMobile để giữ hội thoại
+  await page.click('.tabs button[data-tab="chat"]');
+  check("màn hình hẹp: hội thoại dài không đẩy ô nhập khỏi màn hình", await askButtonVisible());
+  await page.setViewport({ width: 1280, height: 800 });
+
+  // 12. Enter khi bộ gõ đang ghép dấu (isComposing) không được gửi câu hỏi
+  await page.type("#question", "đang gõ dở");
+  await page.$eval("#question", (e) =>
+    e.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true })),
+  );
+  check("Enter lúc đang ghép dấu không gửi câu hỏi", (await page.$$(".msg.user")).length === 8);
+
+  // 13. Đăng xuất: người đăng nhập sau không được thấy nội dung của người trước
   await page.click("#logout-btn");
   await page.waitForSelector("#auth-view:not([hidden])", { timeout: 5000 });
   check("đăng xuất -> về form đăng nhập", true);
+  const leftover = await page.evaluate(() => ({
+    messages: document.querySelectorAll("#messages > *").length,
+    sources: document.querySelectorAll("#source-list > *").length,
+    question: document.querySelector<HTMLTextAreaElement>("#question")!.value,
+  }));
+  check(
+    "đăng xuất -> xóa hội thoại, nguồn, câu hỏi đang gõ",
+    leftover.messages === 0 && leftover.sources === 0 && leftover.question === "",
+    JSON.stringify(leftover),
+  );
 
   // Lỗi mạng 4xx/5xx là chủ đích của kịch bản (AI lỗi, sai mật khẩu); chỉ tính lỗi JavaScript khác.
   const relevantErrors = consoleErrors.filter((e) => !/Failed to load resource|status of (4|5)\d\d/.test(e));

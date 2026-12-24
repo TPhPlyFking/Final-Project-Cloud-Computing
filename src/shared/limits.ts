@@ -43,6 +43,7 @@ export const CHUNK_INDEX_STRIDE = 100;
 /** Bỏ ký tự điều khiển (Postgres không nhận \u0000) và chuẩn hóa khoảng trắng. */
 export function normalizeText(text: string): string {
   return text
+    .normalize("NFC") // PDF hoặc file từ macOS có thể tách "ế" thành nhiều ký tự
     .replace(/\r\n?/g, "\n")
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")

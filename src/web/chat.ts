@@ -29,6 +29,14 @@ export function answerNodes(answer: string, citations: Citation[], onCite: (n: n
   });
 }
 
+/** Xóa hội thoại khi đổi người dùng: người đăng nhập sau không được thấy nội dung của người trước. */
+export function resetChat(): void {
+  $("messages").replaceChildren();
+  $as("ask-form", HTMLFormElement).reset();
+  $("question-count").textContent = `0/${LIMITS.maxQuestionChars}`;
+  renderSources([]);
+}
+
 export function setupChat(switchToSources: () => void): void {
   const form = $as("ask-form", HTMLFormElement);
   const input = $as("question", HTMLTextAreaElement);
@@ -39,9 +47,10 @@ export function setupChat(switchToSources: () => void): void {
   input.addEventListener("input", updateCount);
   updateCount();
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    // isComposing: bộ gõ đang ghép dấu (ví dụ Telex có sẵn của hệ điều hành), Enter chỉ để chốt chữ.
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
-      form.requestSubmit();
+      if (!button.disabled) form.requestSubmit(); // câu trước chưa trả lời xong thì chưa gửi
     }
   });
 
@@ -65,6 +74,7 @@ export function setupChat(switchToSources: () => void): void {
     button.disabled = true;
     try {
       const res = await api<AskResponse>("/api/ask", { method: "POST", body: { question, document_ids: ids } });
+      if (!pending.isConnected) return; // đã đăng xuất trong lúc chờ
       pending.className = "msg bot";
       pending.replaceChildren(
         ...answerNodes(res.answer, res.citations, (n) => {

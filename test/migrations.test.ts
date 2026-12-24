@@ -93,6 +93,15 @@ describe("migration Supabase", () => {
     });
   });
 
+  it("embedding gửi dạng mảng JSON (như PostgREST) chuyển được sang vector(1024)", async () => {
+    const payload = JSON.stringify([{ embedding: Array.from({ length: 1024 }, (_, i) => i / 1024) }]);
+    const r = await db.query<{ dims: number }>(
+      "select extensions.vector_dims(embedding) as dims from json_to_recordset($1::json) as x(embedding extensions.vector(1024))",
+      [payload],
+    );
+    expect(r.rows[0]?.dims).toBe(1024);
+  });
+
   it("RLS: không chèn được chunk vào tài liệu của người khác", async () => {
     await expect(
       as(USER_A, () =>

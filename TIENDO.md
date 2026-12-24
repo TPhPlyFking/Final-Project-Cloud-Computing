@@ -118,6 +118,17 @@ Chưa kiểm tra (vẫn cần tài khoản): gọi Workers AI thật (chờ ngư
 - `e2e-ai.ts` mới chạy thử với AI GIẢ (để kiểm tra script): nạp file, hỏi, bấm trích dẫn đạt; các câu cần hiểu nghĩa không đạt như dự kiến vì AI giả chỉ so từ.
 - Lưu ý: build lại khi `wrangler dev` đang chạy có lần làm trang chủ trả 404; khởi động lại wrangler là hết.
 
+## (m) Rà lại toàn bộ code so với đề — 24/12/2026 — XONG
+Worker và migration khớp đề. Đã sửa ở giao diện (lỗi 1–3 có kiểm tra E2E hỏng trên bản cũ, đạt trên bản mới):
+1. Đăng xuất không xóa hội thoại, nguồn, câu hỏi đang gõ -> người đăng nhập sau trên cùng máy thấy nội dung của người trước.
+2. Hội thoại dài đẩy ô nhập ra khỏi màn hình -> `body` cao cố định, từng cột tự cuộn.
+3. Enter khi bộ gõ đang ghép dấu, hoặc khi câu trước chưa xong, vẫn gửi câu hỏi.
+4. TXT mã UTF-16 đọc đúng; mã cũ (không phải UTF-8) báo lỗi rõ thay vì nạp chữ rác (`src/web/decode.ts`, có test). Chữ được chuẩn hóa NFC.
+5. DELETE trả 404 do lần trước đã xóa xong -> coi là đã xóa, vẫn dọn file gốc (chưa có test riêng).
+- Test mới: embedding dạng mảng JSON (kiểu PostgREST gửi) chuyển được sang `vector(1024)`.
+- Đã chạy thật: 4 type check, 16 file / 101 test, build, `npm run e2e` 34/34, smoke test, `npm audit` 0 lỗ hổng.
+- Thử lại `wrangler dev` có AI: vẫn báo chưa có subdomain `workers.dev`.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 1b (subdomain workers.dev) -> 1c (`npm run e2e:ai`) -> 2 (Supabase) -> 3 (.dev.vars) -> 4–6.
 - Sau 1c: xem kết quả, chỉnh `MATCH_THRESHOLD`/prompt nếu cần. Chưa kiểm tra: AI thật, Supabase thật, CPU trên Cloudflare, deploy.

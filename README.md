@@ -25,7 +25,7 @@ src/
   web/           Lớp giao diện (HTML/CSS/TS thuần, Vite build)
     index.html, styles.css, main.ts
     auth.ts, api.ts, documents.ts, upload.ts, extract.ts, pdf.ts, pdf-core.ts,
-    chat.ts, sources.ts, storage.ts, selection.ts, dom.ts
+    chat.ts, sources.ts, storage.ts, selection.ts, decode.ts, dom.ts
     public/_headers  header bảo mật (CSP...)
 supabase/migrations/   Lớp dữ liệu: bảng, RLS, match_documents, Storage
 test/                  Vitest (unit, API với Supabase/AI giả, migration trên PGlite)
