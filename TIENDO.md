@@ -102,6 +102,12 @@ Nguồn đã đọc: Supabase (API keys, Securing your API, RLS, Storage access 
 
 Chưa kiểm tra (vẫn cần tài khoản): gọi Workers AI thật (chờ người dùng đồng ý dùng neuron), Supabase thật, CPU trên Cloudflare, deploy.
 
+## (k) Kiểm tra lại máy — 24/12/2026 — XONG
+- Đã chạy thật: Node 24.21, npm 11.19; `npm install` (0 lỗ hổng); `npm run check` 14 file / 93 test đạt + build đạt.
+- `npx wrangler whoami`: lần đầu lỗi mạng (không tới được máy chủ đăng nhập Cloudflare), thử lại thì phiên cũ vẫn dùng được -> không cần `wrangler login` lại.
+- Mạng lúc đó chập chờn (dash.cloudflare.com và supabase.com hết thời gian chờ hoặc lỗi bằng curl). Gặp lỗi tương tự thì thử lại trước khi sửa code.
+- Lần này không chạy lại `npm run e2e` (code không đổi từ lần 28/28 đạt).
+
 ## Trạng thái để làm tiếp
 - Bước 1 VIECCUAMINH (wrangler login): XONG. Tiếp theo: bước 2 (tạo project Supabase, chạy 2 migration, bucket limit trên Dashboard), bước 3 (.dev.vars), bước 4 (thử AI thật).
 - Việc treo: hỏi người dùng có cho gọi thử Workers AI 1 lần (vài neuron) để xác nhận bge-m3 trả 1024 chiều và llama-4-scout trả lời đúng định dạng [n] không.
