@@ -86,8 +86,13 @@ sequenceDiagram
   B->>W: POST /api/ask (câu hỏi, danh sách tài liệu)
   W->>A: Embedding câu hỏi (cùng model bge-m3)
   W->>D: RPC match_documents (lọc tài liệu + ngưỡng trong SQL, top 5)
-  alt Không có đoạn nào đạt ngưỡng
-    W-->>B: "Không tìm thấy trong tài liệu." (không gọi LLM)
+  opt Không có đoạn đạt ngưỡng và câu hỏi không có dấu nào
+    W->>A: LLM thêm dấu cho câu hỏi (chỉ nhận nếu bỏ dấu đi thì khớp câu gốc)
+    W->>A: Embedding câu hỏi đã có dấu
+    W->>D: RPC match_documents lần hai
+  end
+  alt Vẫn không có đoạn nào đạt ngưỡng
+    W-->>B: "Không tìm thấy trong tài liệu." (không gọi LLM để trả lời)
   else Có đoạn phù hợp
     W->>A: LLM với các đoạn đánh số [1]..[n] (coi là dữ liệu, không phải lệnh)
     W->>W: Bỏ số trích dẫn không tồn tại
@@ -236,8 +241,8 @@ Ghi chú: ranh giới giữa PaaS, BaaS và SaaS với các dịch vụ “manag
 |----------|-----------|
 | 10 ms CPU/yêu cầu (Workers) | Tách chữ PDF ở trình duyệt; mỗi lô ≤ 3 phần trang và ≤ 12.000 ký tự (Worker kiểm tra cứng); embedding cả lô trong 1 lời gọi. Thời gian chờ mạng (AI, DB) không tính vào CPU. Đo trên V8 ở máy dev (`test/cpu-budget.test.ts`): lô 12.000 ký tự ≈ 15 đoạn ≈ **3,5–4 ms**; phần tốn nhất là đóng gói 1024 số thực/đoạn thành JSON. Lô 25.000 ký tự (thiết kế ban đầu) ≈ 6–8 ms, quá sát giới hạn nên đã giảm. **Chưa đo trên Cloudflare**, cần xem sau khi deploy (xem `VIECCUAMINH.md`). |
 | 50 subrequest/yêu cầu | Một lô dùng 1 (Auth) + 1 (đọc tài liệu) + 1 (AI) + 1 (upsert). Kể cả 3 lần thử mỗi bước cũng ≤ 12. |
-| 10.000 neuron/ngày | Theo trang pricing: bge-m3 tốn 1.075 neuron cho 1 triệu token vào; Llama 4 Scout tốn 24.545 neuron cho 1 triệu token vào và 77.273 neuron cho 1 triệu token ra. Giới hạn `max_tokens = 512`; không gọi LLM khi không có đoạn đạt ngưỡng. **Ước tính** (chưa đo; giả định ~2.000 token vào mỗi câu hỏi, tỉ lệ ký tự/token với tiếng Việt chưa kiểm chứng): tối đa ~90 neuron/câu hỏi, tức khoảng 100 câu hỏi mỗi ngày. Nạp tài liệu rẻ hơn nhiều: tài liệu 300.000 ký tự ≈ dưới 150 neuron. Muốn hỏi được nhiều hơn có thể đổi `LLM_MODEL` sang `@cf/google/gemma-4-26b-a4b-it` (9.091 / 27.273 neuron cho 1 triệu token vào/ra, ước tính ~30 neuron/câu hỏi). |
-| Giới hạn tốc độ Workers AI | Theo trang limits: text embeddings 3.000 yêu cầu/phút, text generation 300 yêu cầu/phút. Mỗi lô gọi embedding 1 lần, mỗi câu hỏi gọi embedding 1 lần + LLM tối đa 1 lần, nên với lượng người dùng của đồ án thì không chạm tới. |
+| 10.000 neuron/ngày | Theo trang pricing: bge-m3 tốn 1.075 neuron cho 1 triệu token vào; Llama 4 Scout tốn 24.545 neuron cho 1 triệu token vào và 77.273 neuron cho 1 triệu token ra. Giới hạn `max_tokens = 512`; không gọi LLM khi không có đoạn đạt ngưỡng (trừ câu hỏi không dấu: thêm một lời gọi ngắn để thêm dấu). **Ước tính** (chưa đo; giả định ~2.000 token vào mỗi câu hỏi, tỉ lệ ký tự/token với tiếng Việt chưa kiểm chứng): tối đa ~90 neuron/câu hỏi, tức khoảng 100 câu hỏi mỗi ngày. Nạp tài liệu rẻ hơn nhiều: tài liệu 300.000 ký tự ≈ dưới 150 neuron. Muốn hỏi được nhiều hơn có thể đổi `LLM_MODEL` sang `@cf/google/gemma-4-26b-a4b-it` (9.091 / 27.273 neuron cho 1 triệu token vào/ra, ước tính ~30 neuron/câu hỏi). Khi thử thật, Gemma trả lời đúng nhưng sinh trung bình khoảng 370 token mỗi câu (Llama 4 Scout khoảng 15), gần chạm giới hạn 512, nên cần thử kỹ trước khi đổi. |
+| Giới hạn tốc độ Workers AI | Theo trang limits: text embeddings 3.000 yêu cầu/phút, text generation 300 yêu cầu/phút. Mỗi lô gọi embedding 1 lần, mỗi câu hỏi gọi embedding tối đa 2 lần + LLM tối đa 2 lần, nên với lượng người dùng của đồ án thì không chạm tới. |
 | Database 500 MB | Tài liệu tối đa 300.000 ký tự, PDF tối đa 50 trang; vector 1024 số thực (~4 KB/đoạn). |
 | Project Supabase bị tạm dừng sau 1 tuần không hoạt động | Không xử lý bằng code. Trước buổi demo cần vào dashboard để khôi phục project. |
 
@@ -256,9 +261,11 @@ Ghi chú: ranh giới giữa PaaS, BaaS và SaaS với các dịch vụ “manag
 ## 11. Hạn chế đã biết
 
 - **Đổi model LLM so với đề:** đề yêu cầu mặc định `@cf/meta/llama-3.1-8b-instruct-fp8-fast`, nhưng ngày 24/12/2026 lệnh `npx wrangler ai models` (danh sách model tài khoản dùng được) không còn model này, trang tài liệu của nó trả 404. Mặc định đã đổi sang `@cf/meta/llama-4-scout-17b-16e-instruct`: cùng họ Meta Llama, có trong danh sách, không yêu cầu gói trả phí, không có nhãn Beta; theo `wrangler types` nó nhận `messages` và trả `response: string` như model cũ. Đánh đổi: đắt neuron hơn (xem mục 9). Code đọc được cả kiểu đầu ra OpenAI (`choices[0].message.content`) nên đổi sang model khác chỉ cần sửa biến `LLM_MODEL`.
-- Chưa chạy thử model thật (tài khoản Cloudflare chưa có subdomain `workers.dev`; đã có sẵn `npm run e2e:ai` để kiểm tra), nên chất lượng trả lời tiếng Việt và việc tuân thủ định dạng [n] chưa được kiểm chứng.
-- Ngưỡng tương đồng `MATCH_THRESHOLD = 0.45` là giá trị khởi đầu, cần chỉnh theo dữ liệu thật.
-- Chưa có số đo trên cloud: thời gian phản hồi, tỷ lệ lỗi, uptime và độ chính xác trên bộ 15 câu hỏi (`eval/`) đều **chưa đo**. Khung ghi kết quả ở `docs/bao-cao.md`.
+- Model thật mới được thử trên hai bộ tài liệu mẫu ngắn (4 đoạn mỗi bộ, kết quả ở `docs/bao-cao.md` mục 6). Chưa biết chất lượng với tài liệu dài, nhiều đoạn gần nghĩa.
+- Ngưỡng `MATCH_THRESHOLD = 0.45`: đo với bge-m3 thật trên 15 câu có dấu, 12 câu có đáp án đều đạt từ 0,571 trở lên và đúng trang ở hạng 1; câu lạc đề đạt 0,249. Câu cùng chủ đề nhưng tài liệu không có đáp án đạt 0,579–0,623, nên ngưỡng không tách được nhóm này; LLM là lớp từ chối thứ hai.
+- **Câu hỏi không dấu:** cùng 12 câu đó khi bỏ dấu chỉ còn 0,203–0,427 và thứ hạng lẫn lộn, nên hạ ngưỡng không giúp được. Worker nhờ LLM thêm dấu rồi tìm lại một lần (`src/worker/diacritics.ts`). Đề ghi "không có đoạn đạt ngưỡng thì không gọi LLM"; đây là ngoại lệ, LLM chỉ sửa câu hỏi chứ không trả lời. LLM có lúc thêm dấu sai tên riêng ("Hải Âu"), khi đó app có thể báo không tìm thấy dù tài liệu có. Gõ có dấu cho kết quả tốt nhất.
+- **LLM tự suy ra số liệu:** Llama 4 Scout từng nhân "9 phòng" với "11 người mỗi phòng" thành "tối đa 99 người". Đã giảm bằng ví dụ trong prompt và lời nhắc đặt sau câu hỏi, nhưng không có gì bảo đảm tuyệt đối, nên giao diện luôn hiện nguyên văn nguồn để đối chiếu.
+- Chưa có số đo trên cloud: thời gian phản hồi, tỷ lệ lỗi và uptime đều **chưa đo**. Bộ 15 câu hỏi (`eval/`) mới chạy với AI thật trên máy phát triển, chưa chạy trên bản deploy. Khung ghi kết quả ở `docs/bao-cao.md`.
 - Không hỗ trợ PDF scan (cần OCR), podcast hay cộng tác nhiều người: nằm ngoài phạm vi đề.
 - Nếu người dùng đóng tab giữa chừng khi đang nạp, tài liệu giữ trạng thái `processing`; người dùng có thể xóa.
 - Nếu Storage lỗi khi xóa, có thể còn file mồ côi (app có báo; chưa có dọn dẹp tự động).

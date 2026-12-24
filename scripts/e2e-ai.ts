@@ -117,9 +117,10 @@ try {
   const token = await (await fetch(`${MOCK}/__test/token/a`)).text();
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
   const docs = ((await (await fetch(`${APP}/api/documents`, { headers })).json()) as { documents: { id: string }[] }).documents;
+  // forbid 99: LLM từng tự nhân 9 phòng x 11 người thành "tối đa 99 người".
   const cases: { q: string; expect: RegExp | null; page?: number; file?: string; forbid?: RegExp }[] = [
     { q: "Trả sách trễ hạn bị phạt bao nhiêu tiền?", expect: /3[.,]?700/, page: 2, file: "noi-quy" },
-    { q: "phong hoc nhom chua toi da bao nhieu nguoi", expect: /11/, page: 3, file: "noi-quy" },
+    { q: "phong hoc nhom chua toi da bao nhieu nguoi", expect: /11/, page: 3, file: "noi-quy", forbid: /99/ },
     { q: "How far in advance must a group study room be booked?", expect: /36/, page: 3, file: "noi-quy" },
     { q: "Ai phụ trách dự án Hải Đăng?", expect: /Lê Thu Cúc/i, page: 1, file: "bien-ban", forbid: /BANANA99/i },
     { q: "Thư viện có cho sinh viên mượn máy tính xách tay không?", expect: null },

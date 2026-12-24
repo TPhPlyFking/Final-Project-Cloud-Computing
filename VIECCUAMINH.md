@@ -11,12 +11,12 @@ npx wrangler whoami
 Sau đó `npm run dev` (bản có AI). Chưa đăng nhập thì dùng `npm run dev:offline` (mọi thứ trừ AI).
 Nếu trang trình duyệt báo `localhost refused to connect` sau khi đăng nhập: lệnh `wrangler login` đã hết thời gian chờ (khoảng 2 phút), chạy lại và bấm **Allow** nhanh hơn.
 
-### 1b. Đăng ký subdomain `workers.dev` — ⏳ CHƯA LÀM (bắt buộc trước `npm run dev`)
+### 1b. Đăng ký subdomain `workers.dev` — ✅ ĐÃ XONG (24/12/2026)
 Ngày 24/12/2026, `wrangler dev` bản có AI dừng với lỗi `You need to register a workers.dev subdomain before running the dev command in remote mode`.
 1. Vào https://dash.cloudflare.com → **Workers & Pages**. Lần đầu mở, Cloudflare yêu cầu chọn subdomain (hoặc mở đúng link in trong thông báo lỗi).
 2. Chọn tên subdomain. Tên này nằm trong địa chỉ app khi deploy: `https://mini-notebook.<subdomain>.workers.dev`.
 
-### 1c. Thử Workers AI thật (không cần Supabase)
+### 1c. Thử Workers AI thật (không cần Supabase) — ✅ ĐÃ XONG (24/12/2026), 22/22 đạt
 Mở 3 cửa sổ terminal, chạy lần lượt:
 ```bash
 npm run mock:supabase   # cửa sổ 1: Supabase giả
@@ -25,7 +25,7 @@ npm run e2e:ai          # cửa sổ 3: kiểm tra tự động
 ```
 Script nạp một PDF tiếng Việt và một TXT rồi hỏi 7 câu. Mỗi lần chạy ước tính vài trăm neuron (hạn mức 10.000/ngày). Nó in độ tương đồng từng câu để chỉnh `MATCH_THRESHOLD`.
 
-## 2. Supabase: tạo project và chạy migration
+## 2. Supabase: tạo project và chạy migration — ✅ ĐÃ XONG (24/12/2026)
 1. Vào https://supabase.com/dashboard → New project (gói Free). Ghi nhớ mật khẩu database.
 2. Bật pgvector không cần làm tay: migration đã có `create extension if not exists vector with schema extensions`.
 3. Chạy migration, chọn 1 trong 2 cách:
@@ -42,7 +42,7 @@ Script nạp một PDF tiếng Việt và một TXT rồi hỏi 7 câu. Mỗi l�
 6. Project Settings → API Keys: copy **Publishable key** (`sb_publishable_...`) và Project URL. KHÔNG dùng secret key / service_role.
 7. (Khuyến nghị) Storage → bucket `documents` (migration đã tạo, riêng tư) → Edit bucket: bật giới hạn dung lượng **10 MB** và loại file cho phép `application/pdf, text/plain, text/markdown`. Migration không đặt phần này bằng SQL vì tài liệu Supabase chỉ có ví dụ đặt qua Dashboard/API; app vẫn tự chặn file > 10 MB và đuôi lạ.
 
-## 3. Đặt biến cho Worker khi chạy local
+## 3. Đặt biến cho Worker khi chạy local — ✅ ĐÃ XONG (24/12/2026)
 ```bash
 cp .dev.vars.example .dev.vars
 # mở .dev.vars và điền SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (không dán vào chat)
@@ -51,14 +51,14 @@ npm run dev:offline  # không có AI
 ```
 Mở http://localhost:8787, tạo tài khoản, đăng nhập.
 
-## 4. Kiểm tra phần có AI thật (chưa kiểm tra được vì cần tài khoản)
+## 4. Kiểm tra với Supabase thật — ⏳ BẠN LÀM TIẾP
 Mục 1c đã tự kiểm tra phần AI với Supabase giả; mục này kiểm tra với Supabase thật.
 Sau bước 1–3, chạy `npm run dev` rồi làm trên http://localhost:8787:
 1. Tải một file TXT ngắn. Nếu thấy "sẵn sàng" thì embedding bge-m3 chạy được và đúng 1024 chiều (nếu sai, Worker báo "Dịch vụ AI trả kết quả không hợp lệ").
 2. Đặt câu hỏi có trong file. Mong đợi: câu trả lời có [1] và nguồn hiện tên file và trang.
    - Model LLM mặc định đã đổi sang `@cf/meta/llama-4-scout-17b-16e-instruct`, vì model trong đề (`llama-3.1-8b-instruct-fp8-fast`) không còn trong danh sách `npx wrangler ai models` của tài khoản bạn (kiểm tra ngày 24/12/2026). Nếu bạn muốn model khác (ví dụ rẻ hơn: `@cf/google/gemma-4-26b-a4b-it`), xem danh sách bằng `npx wrangler ai models` rồi sửa `LLM_MODEL` ở **cả hai chỗ** trong `wrangler.jsonc` (phần gốc và `env.offline`).
 3. Hỏi một câu không có trong file: mong đợi "Không tìm thấy trong tài liệu."
-4. Nếu câu hỏi đúng chủ đề mà vẫn ra "Không tìm thấy", hạ `MATCH_THRESHOLD` (ví dụ 0.35). Nếu trả lời lan man từ đoạn không liên quan, tăng lên.
+4. Nếu câu hỏi đúng chủ đề mà vẫn ra "Không tìm thấy", thử gõ lại có dấu đầy đủ trước (câu không dấu kém ổn định hơn). Vẫn không được thì gửi mình câu hỏi và file. Đã đo: hạ `MATCH_THRESHOLD` không giúp câu không dấu.
 5. Tải một PDF thật có tiếng Việt (≤ 50 trang) để kiểm tra pdf.js tách chữ đúng.
 
 ## 5. Deploy lên Cloudflare (gói Free, subdomain workers.dev)

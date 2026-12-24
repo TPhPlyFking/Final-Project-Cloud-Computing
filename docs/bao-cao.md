@@ -58,35 +58,44 @@ Khác biệt so với đề: model LLM mặc định đổi từ `llama-3.1-8b-i
 
 ## 5. Kiểm thử chức năng
 
-Các kết quả dưới đây chạy trên **máy phát triển** ngày 24/12/2026, với Supabase giả và không có Workers AI thật. Chúng cho biết code chạy đúng logic, **không** cho biết chất lượng trả lời hay hiệu năng trên cloud.
+Các kết quả dưới đây chạy trên **máy phát triển** ngày 24/12/2026, với Supabase giả. Chúng **không** cho biết hiệu năng trên cloud.
 
 | Kiểm thử | Kết quả |
 |----------|---------|
-| Test tự động (`npm run check`) | 120/120 đạt |
+| Test tự động (`npm run check`) | 127/127 đạt |
 | E2E trên trình duyệt Edge (`npm run e2e`) | 39/39 đạt |
-| RLS giữa hai người dùng, chạy trên PostgreSQL trong Node (PGlite) | Đạt (nằm trong 120 test) |
+| RLS giữa hai người dùng, chạy trên PostgreSQL trong Node (PGlite) | Đạt (nằm trong 127 test) |
 | Chạy với Supabase thật | Chưa kiểm tra |
-| Chạy với Workers AI thật | Chưa kiểm tra |
+| Chạy với Workers AI thật (`npm run e2e:ai`): nạp PDF và TXT, hỏi 7 câu, trích dẫn, prompt injection | 22/22 đạt |
 
 ## 6. Đánh giá chất lượng trả lời
 
 Bộ 15 câu hỏi và cách chấm: [eval/README.md](../eval/README.md). Tài liệu mẫu có nội dung hư cấu để model không trả lời được bằng kiến thức sẵn có.
 
-| Chỉ số | Kết quả |
-|--------|---------|
-| Trả lời đúng nội dung (12 câu có đáp án) | chưa đo |
-| Trích dẫn đúng file và đúng trang (12 câu có đáp án) | chưa đo |
-| Báo "Không tìm thấy" đúng (3 câu không có trong tài liệu) | chưa đo |
-| Neuron dùng cho cả bộ | chưa đo |
-| Ngưỡng `MATCH_THRESHOLD` cuối cùng | chưa đo (đang dùng giá trị khởi đầu 0,45) |
+Đo ngày 24/12/2026 trên **máy phát triển**: Worker chạy bằng `wrangler dev`, Workers AI thật, Supabase giả (tính cosine trên cùng vector). Chưa đo trên bản deploy với Supabase thật.
+
+| Chỉ số | Câu hỏi có dấu | Cùng câu hỏi, gõ không dấu |
+|--------|----------------|----------------------------|
+| Trả lời đúng nội dung (12 câu có đáp án) | 12/12 | 11/12 |
+| Trích dẫn đúng file và đúng trang (12 câu có đáp án) | 12/12 | 11/12 |
+| Báo "Không tìm thấy" đúng (3 câu không có trong tài liệu) | 3/3 | 3/3 |
+| Độ tương đồng của trang đúng (chưa thêm dấu) | 0,571–0,809 | 0,203–0,427 |
+
+- Ngưỡng `MATCH_THRESHOLD` cuối cùng: 0,45 (giữ nguyên sau khi đo).
+- Neuron dùng cho cả bộ: chưa đo.
+- Đây là một lần chạy với prompt cuối cùng. Hai lần chạy trước với prompt cũ hơn đều đạt 15/15 ở cả hai dạng, nên kết quả câu không dấu có dao động.
+- Bộ câu hỏi nhỏ và tài liệu ngắn, nên các tỷ lệ này không đại diện cho mọi tài liệu.
 
 Kết quả từng câu:
 
-| Câu | Nội dung đúng | Nguồn đúng | Ghi chú |
-|-----|---------------|------------|---------|
-| 1–15 | chưa đo | chưa đo | |
+| Câu | Có dấu | Không dấu | Ghi chú |
+|-----|--------|-----------|---------|
+| 1 | Đạt | Đạt | |
+| 2 | Đạt | Không đạt | Báo "Không tìm thấy" |
+| 3–12 | Đạt | Đạt | |
+| 13–15 | Đạt | Đạt | Không có trong tài liệu, báo đúng |
 
-Phân tích câu sai: [điền sau khi đo]
+Phân tích câu sai: khi gõ "phong may hai au co bao nhieu may tinh de ban?", LLM thường chỉ thêm dấu một phần và bỏ sót tên riêng "Hải Âu" (thấy khi chạy riêng bước này), nên bước trả lời có lúc không nhận ra tài liệu đang nói về cùng phòng máy.
 
 ## 7. Hiệu năng và chất lượng dịch vụ (QoS)
 

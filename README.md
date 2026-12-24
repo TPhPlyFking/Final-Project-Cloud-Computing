@@ -76,7 +76,7 @@ Muốn sửa giao diện với hot reload: chạy `npm run dev` (Worker ở cổ
 | `LLM_MODEL` | `wrangler.jsonc` | `@cf/meta/llama-4-scout-17b-16e-instruct` | Model sinh câu trả lời. Model trong đề (`llama-3.1-8b-instruct-fp8-fast`) không còn trên Workers AI. Xem model dùng được: `npx wrangler ai models` |
 | `CHUNK_MIN_SIZE` / `CHUNK_MAX_SIZE` | `wrangler.jsonc` | 800 / 1000 | Độ dài tối thiểu / tối đa của một đoạn (ký tự) |
 | `CHUNK_OVERLAP` | `wrangler.jsonc` | 150 | Số ký tự chồng giữa hai đoạn |
-| `MATCH_THRESHOLD` | `wrangler.jsonc` | 0.45 | Ngưỡng cosine tối thiểu |
+| `MATCH_THRESHOLD` | `wrangler.jsonc` | 0.45 | Ngưỡng cosine tối thiểu (đã đo với bge-m3 thật, xem docs/kien-truc.md mục 11) |
 | `MATCH_COUNT` | `wrangler.jsonc` | 5 | Số đoạn tối đa đưa vào LLM |
 | `LLM_MAX_TOKENS` | `wrangler.jsonc` | 512 | Giới hạn token câu trả lời (tiết kiệm neuron) |
 

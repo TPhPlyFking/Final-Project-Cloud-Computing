@@ -3,6 +3,7 @@ import { embedTexts, generateText } from "./ai";
 import { chunkText } from "./chunk";
 import { NOT_FOUND_ANSWER, buildMessages, cleanCitations, isNotFoundAnswer, toCitations } from "./citations";
 import type { ChunkInsert } from "./db";
+import { acceptRestored, buildRestoreMessages, hasNoDiacritics } from "./diacritics";
 import { authenticate, extractBearer, type AuthContext } from "./auth";
 import { readConfig, readModelConfig, type AppConfig, type AppEnv } from "./config";
 import { AppError, json } from "./errors";
@@ -124,17 +125,30 @@ add("DELETE", "/api/documents/:id", async (ctx) => {
 /**
  * Hỏi đáp: embedding câu hỏi -> match_documents (lọc tài liệu + ngưỡng trong SQL) -> LLM -> hậu kiểm trích dẫn.
  * Không có đoạn nào đạt ngưỡng thì trả lời ngay, KHÔNG gọi LLM (tiết kiệm neuron, tránh bịa).
+ * Ngoại lệ: câu hỏi không có dấu nào được LLM thêm dấu rồi tìm lại đúng một lần (xem diacritics.ts).
  */
 add("POST", "/api/ask", async (ctx) => {
   const { db, config } = await authed(ctx);
-  const { question, documentIds } = parseAsk(await readJson(ctx.request));
-  const [embedding] = await embedTexts(ctx.env.AI, config.embeddingModel, [question]);
-  const matches = await db.matchDocuments({
-    embedding: embedding!,
-    documentIds,
-    threshold: config.matchThreshold,
-    count: config.matchCount,
-  });
+  const input = parseAsk(await readJson(ctx.request));
+  const search = async (text: string) => {
+    const [embedding] = await embedTexts(ctx.env.AI, config.embeddingModel, [text]);
+    return db.matchDocuments({
+      embedding: embedding!,
+      documentIds: input.documentIds,
+      threshold: config.matchThreshold,
+      count: config.matchCount,
+    });
+  };
+  let question = input.question;
+  let matches = await search(question);
+  if (matches.length === 0 && hasNoDiacritics(question)) {
+    const reply = await generateText(ctx.env.AI, config.llmModel, buildRestoreMessages(question), config.llmMaxTokens);
+    const restored = acceptRestored(question, reply);
+    if (restored) {
+      question = restored;
+      matches = await search(question);
+    }
+  }
   if (matches.length === 0) return json({ answer: NOT_FOUND_ANSWER, found: false, citations: [] });
 
   const raw = await generateText(ctx.env.AI, config.llmModel, buildMessages(question, matches), config.llmMaxTokens);

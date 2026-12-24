@@ -143,6 +143,14 @@ Worker và migration khớp đề. Đã sửa ở giao diện (lỗi 1–3 có k
 - Đã chạy thật: `npm run check` (20 file / 120 test, build), `npm run e2e` 39/39, smoke test.
 - Lưu ý: chạy Vitest khi thư mục hiện hành ghi `d:` thường có lần báo `Cannot read properties of undefined (reading 'config')`; vào lại bằng `D:` là hết.
 
+## (p) Thử Workers AI thật — 24/12/2026 — XONG
+Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Supabase giả (đã kiểm tra `/api/config` trỏ về 127.0.0.1 trước khi chạy). Định dạng `.dev.vars` đúng, dùng publishable key.
+1. Lần đầu 20 đạt, 2 hỏng: câu gõ không dấu bị báo "Không tìm thấy". Đo 15 câu: có dấu 0,571–0,809, đúng trang ở hạng 1; không dấu 0,203–0,427, thứ hạng lẫn lộn -> giữ ngưỡng 0,45, thêm `src/worker/diacritics.ts` (LLM thêm dấu rồi tìm lại một lần, chỉ khi không có đoạn nào đạt ngưỡng). Ngoại lệ so với đề, ghi ở kien-truc.md mục 11. `test/diacritics.test.ts`: 3/4 test API hỏng trên code cũ.
+2. Đọc câu trả lời thấy lỗi mà e2e:ai bỏ sót: "9 phòng x 11 người = 99 người". Siết kiểm tra (cấm 99) -> hỏng. Chỉ thêm luật vào system prompt không ăn thua; ví dụ + lời nhắc đặt SAU câu hỏi thì đúng 28/28 lượt thử, và hết bỏ mất chữ "quá".
+3. Kết quả cuối: e2e:ai 22/22; bộ 15 câu có dấu 15/15, không dấu 14/15 (câu 2, LLM thêm dấu thiếu; hai lần chạy trước 15/15). Đã thử 2 prompt thêm dấu khác, đều kém hơn.
+- Đã chạy thật: `npm run check` (21 file / 127 test, build), `npm run e2e` 39/39. Các lượt thử dùng ước tính 5.000–6.000 neuron (tính theo số token, chưa xem dashboard).
+- **Chưa kiểm tra:** Supabase thật, CPU trên Cloudflare, deploy.
+
 ## Trạng thái để làm tiếp
-- Người dùng làm: VIECCUAMINH 1b (subdomain workers.dev) -> 1c (`npm run e2e:ai`) -> 2 (Supabase) -> 3 (.dev.vars) -> 4–6.
-- Sau 1c: xem kết quả, chỉnh `MATCH_THRESHOLD`/prompt nếu cần. Chưa kiểm tra: AI thật, Supabase thật, CPU trên Cloudflare, deploy.
+- Người dùng làm: VIECCUAMINH 4 (thử `npm run dev` với Supabase thật) -> 5 (deploy) -> 6.
+- Chưa kiểm tra: Supabase thật, CPU trên Cloudflare, deploy.
