@@ -33,10 +33,18 @@ const visible = (page: Page, sel: string) =>
 const dir = mkdtempSync(join(tmpdir(), "e2e-files-"));
 const txtPath = join(dir, "ghi-chu.txt");
 writeFileSync(txtPath, "Kiến trúc ba lớp gồm giao diện, xử lý và dữ liệu.\n\nServerless tính tiền theo yêu cầu.");
-const pdfPath = join(dir, "bai-giang.pdf");
+const pdfPath = join(dir, "bai-giang-dien-toan-dam-may-chuong-1.pdf");
 writeFileSync(pdfPath, makePdf([["Cloud computing page one"], ["Serverless page two"]]));
 const badPath = join(dir, "virus.exe");
 writeFileSync(badPath, "MZ");
+
+/** Mọi nút "Xóa" nằm trọn trong cột Tài liệu (không bị cắt khi tên file dài). */
+const deleteButtonsFit = (page: Page) =>
+  page.evaluate(() => {
+    const right = document.querySelector("#col-docs")!.getBoundingClientRect().right;
+    const buttons = [...document.querySelectorAll(".doc-item button.danger")];
+    return buttons.length > 0 && buttons.every((b) => b.getBoundingClientRect().right <= right);
+  });
 
 await fetch(`${MOCK}/__test/reset`, { method: "POST" });
 const browser = await puppeteer.launch({ executablePath, headless: true, args: ["--no-first-run"] });
@@ -110,12 +118,13 @@ try {
   // 6. Tải PDF: pdf.js tách chữ trong trình duyệt, gửi đúng trang
   pageBatches.length = 0;
   await input.uploadFile(pdfPath);
-  await page.waitForFunction(() => document.querySelector("#global-error")?.textContent?.includes("bai-giang.pdf"), { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector("#global-error")?.textContent?.includes("bai-giang-dien-toan-dam-may-chuong-1.pdf"), { timeout: 20000 });
   const pdfBatch = pageBatches.join("\n");
   check("PDF: pdf.js tách chữ trang 1", /"page":1[^}]*Cloud computing page one/.test(pdfBatch), pdfBatch.slice(0, 160));
   check("PDF: pdf.js tách chữ trang 2", /"page":2[^}]*Serverless page two/.test(pdfBatch));
   const badges = await page.$$eval(".doc-item .badge", (els) => els.map((e) => e.textContent));
   check("PDF: khi báo lỗi, danh sách đã cập nhật trạng thái 'lỗi'", badges.every((b) => b === "lỗi"), badges.join(","));
+  check("nút Xóa không bị cắt (màn hình máy tính)", await deleteButtonsFit(page));
   await page.screenshot({ path: join(shots, "desktop.png") });
 
   // 7. Hỏi khi AI lỗi: đánh dấu tài liệu ready (endpoint test của mock), hỏi -> lỗi dễ hiểu
@@ -165,6 +174,7 @@ try {
   await page.setViewport({ width: 390, height: 844, isMobile: true });
   check("điện thoại: hiện thanh tab", await visible(page, ".tabs"));
   check("điện thoại: chỉ hiện cột tài liệu", (await visible(page, "#col-docs")) && !(await visible(page, "#col-chat")));
+  check("điện thoại: nút Xóa không bị cắt", await deleteButtonsFit(page));
   await page.click('.tabs button[data-tab="chat"]');
   check("điện thoại: chuyển sang tab hỏi đáp", (await visible(page, "#col-chat")) && !(await visible(page, "#col-docs")));
   await page.screenshot({ path: join(shots, "mobile.png") });

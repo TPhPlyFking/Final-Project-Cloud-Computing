@@ -111,9 +111,10 @@ Chưa kiểm tra (vẫn cần tài khoản): gọi Workers AI thật (chờ ngư
 ## (l) Chuẩn bị thử AI thật, sửa lỗi tìm thấy — 24/12/2026 — XONG phần không cần tài khoản
 - Người dùng đã đồng ý gọi thử Workers AI. CHƯA gọi được: `wrangler dev` có AI đòi đăng ký subdomain `workers.dev` (tạo tài nguyên + chọn tên -> người dùng làm, VIECCUAMINH 1b). Chưa tốn neuron nào.
 - **Sửa lỗi thật trong app**: tài liệu vừa tải lên không được tự chọn khi chuyển từ "đang xử lý" sang "sẵn sàng", nên hỏi ngay bị báo "Hãy chọn ít nhất một tài liệu". Tách `src/web/selection.ts`, thêm 3 test.
+- **Sửa lỗi giao diện**: tên file dài đẩy nút Xóa ra ngoài cột (máy tính và điện thoại) -> tên một hàng, nút một hàng. Thêm 2 kiểm tra E2E: hỏng trên CSS cũ, đạt trên CSS mới.
 - Sửa `scripts/smoke-api.sh`: còn dùng token giả kiểu cũ -> lấy token từ Supabase giả.
 - Thêm `scripts/e2e-ai.ts` (`npm run e2e:ai`), `npm run dev:mock-ai`, endpoint `/__test/last-match` của Supabase giả (xem độ tương đồng).
-- Đã chạy thật: 4 type check, 15 file / 96 test, build, `npm run e2e` 28/28, smoke test. PDF tiếng Việt do Edge in ra (Times New Roman, 3 trang): pdf.js giữ đúng dấu và đúng trang.
+- Đã chạy thật: 4 type check, 15 file / 96 test, build, `npm run e2e` 30/30, smoke test. PDF tiếng Việt do Edge in ra (Times New Roman, 3 trang): pdf.js giữ đúng dấu và đúng trang.
 - `e2e-ai.ts` mới chạy thử với AI GIẢ (để kiểm tra script): nạp file, hỏi, bấm trích dẫn đạt; các câu cần hiểu nghĩa không đạt như dự kiến vì AI giả chỉ so từ.
 - Lưu ý: build lại khi `wrangler dev` đang chạy có lần làm trang chủ trả 404; khởi động lại wrangler là hết.
 

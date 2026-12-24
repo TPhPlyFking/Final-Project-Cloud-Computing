@@ -34,9 +34,10 @@ label { display: grid; gap: .3rem; }
 .upload input:focus-visible + span { outline: 2px solid var(--accent); }
 .upload-status { display: grid; gap: .3rem; font-size: .9rem; }
 progress { width: 100%; }
-.doc-list, .source-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
-.doc-item { display: flex; align-items: center; gap: .5rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .45rem .6rem; }
-.doc-item label { display: flex; align-items: center; gap: .5rem; flex: 1; min-width: 0; cursor: pointer; }
+.doc-list, .source-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+.doc-item { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .45rem .6rem; }
+.doc-item label { display: flex; align-items: center; gap: .5rem; flex: 1 1 100%; min-width: 0; cursor: pointer; }
+.doc-item .badge { margin-right: auto; }
 .doc-item input { width: auto; }
 .doc-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge { font-size: .75rem; padding: .05rem .4rem; border-radius: 99px; background: #eceae5; color: var(--muted); white-space: nowrap; }
