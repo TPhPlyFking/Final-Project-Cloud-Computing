@@ -1,6 +1,7 @@
 // Cột "Tài liệu": danh sách, chọn tài liệu để hỏi, xóa.
 import { api } from "./api";
 import { $, el, showError } from "./dom";
+import { DocumentSelection } from "./selection";
 import type { DocumentItem } from "./types";
 
 const STATUS_TEXT: Record<DocumentItem["status"], string> = {
@@ -10,7 +11,7 @@ const STATUS_TEXT: Record<DocumentItem["status"], string> = {
 };
 
 let documents: DocumentItem[] = [];
-const selected = new Set<string>();
+const selected = new DocumentSelection();
 let onDelete: ((doc: DocumentItem) => Promise<void>) | null = null;
 let onOpen: ((doc: DocumentItem) => Promise<void>) | null = null;
 
@@ -35,8 +36,7 @@ export function render(): void {
     checkbox.checked = selected.has(doc.id);
     checkbox.disabled = doc.status !== "ready";
     checkbox.addEventListener("change", () => {
-      if (checkbox.checked) selected.add(doc.id);
-      else selected.delete(doc.id);
+      selected.set(doc.id, checkbox.checked);
     });
     const del = el("button", { className: "danger", text: "Xóa", attrs: { type: "button", "aria-label": `Xóa ${doc.title}` } });
     del.addEventListener("click", async () => {
@@ -68,20 +68,15 @@ export async function refreshDocuments(): Promise<void> {
   try {
     const data = await api<{ documents: DocumentItem[] }>("/api/documents");
     documents = data.documents;
-    // Mặc định chọn sẵn tài liệu đã sẵn sàng khi mới xuất hiện.
-    for (const d of documents) if (d.status === "ready" && !knownIds.has(d.id)) selected.add(d.id);
-    knownIds = new Set(documents.map((d) => d.id));
-    for (const id of [...selected]) if (!knownIds.has(id)) selected.delete(id);
+    selected.sync(documents);
     render();
   } catch (err) {
     showError(err instanceof Error ? err.message : "Không tải được danh sách tài liệu.");
   }
 }
-let knownIds = new Set<string>();
 
 export function clearDocuments(): void {
   documents = [];
   selected.clear();
-  knownIds = new Set();
   render();
 }

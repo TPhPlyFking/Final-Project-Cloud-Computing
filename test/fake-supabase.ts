@@ -64,6 +64,8 @@ export class FakeSupabase {
   objects = new Map<string, { body: ArrayBuffer; contentType: string }>();
   /** Tham số redirect_to của lần đăng ký gần nhất (để kiểm tra emailRedirectTo). */
   lastSignupRedirect: string | null = null;
+  /** Lần gọi match_documents gần nhất, TRƯỚC khi lọc ngưỡng (để xem độ tương đồng khi thử AI thật). */
+  lastMatch: { dimensions: number; threshold: number; top: { title: string; page: number; similarity: number }[] } | null = null;
   private failures: Failure[] = [];
   private seq = 0;
   users: Record<string, { id: string; email: string }> = {
@@ -235,10 +237,13 @@ export class FakeSupabase {
           content: c.content,
           similarity: cosine(c.embedding, b.query_embedding),
         }))
-        .filter((r) => r.similarity >= b.match_threshold)
-        .sort((x, y) => y.similarity - x.similarity)
-        .slice(0, b.match_count);
-      return resp(rows);
+        .sort((x, y) => y.similarity - x.similarity);
+      this.lastMatch = {
+        dimensions: b.query_embedding.length,
+        threshold: b.match_threshold,
+        top: rows.slice(0, 5).map(({ title, page, similarity }) => ({ title, page, similarity })),
+      };
+      return resp(rows.filter((r) => r.similarity >= b.match_threshold).slice(0, b.match_count));
     }
     return resp({ message: "not found" }, 404);
   }

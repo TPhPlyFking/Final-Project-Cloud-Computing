@@ -32,6 +32,10 @@ createServer(async (req, res) => {
     res.writeHead(200, { ...CORS, "content-type": "application/json" });
     return res.end(JSON.stringify({ redirectTo: fake.lastSignupRedirect }));
   }
+  if (req.url === "/__test/last-match") {
+    res.writeHead(200, { ...CORS, "content-type": "application/json" });
+    return res.end(JSON.stringify(fake.lastMatch));
+  }
   if (req.url === "/__test/objects") {
     res.writeHead(200, { ...CORS, "content-type": "application/json" });
     return res.end(JSON.stringify([...fake.objects.keys()]));

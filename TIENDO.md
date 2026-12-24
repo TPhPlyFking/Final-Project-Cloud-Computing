@@ -108,6 +108,15 @@ Chưa kiểm tra (vẫn cần tài khoản): gọi Workers AI thật (chờ ngư
 - Mạng lúc đó chập chờn (dash.cloudflare.com và supabase.com hết thời gian chờ hoặc lỗi bằng curl). Gặp lỗi tương tự thì thử lại trước khi sửa code.
 - Lần này không chạy lại `npm run e2e` (code không đổi từ lần 28/28 đạt).
 
+## (l) Chuẩn bị thử AI thật, sửa lỗi tìm thấy — 24/12/2026 — XONG phần không cần tài khoản
+- Người dùng đã đồng ý gọi thử Workers AI. CHƯA gọi được: `wrangler dev` có AI đòi đăng ký subdomain `workers.dev` (tạo tài nguyên + chọn tên -> người dùng làm, VIECCUAMINH 1b). Chưa tốn neuron nào.
+- **Sửa lỗi thật trong app**: tài liệu vừa tải lên không được tự chọn khi chuyển từ "đang xử lý" sang "sẵn sàng", nên hỏi ngay bị báo "Hãy chọn ít nhất một tài liệu". Tách `src/web/selection.ts`, thêm 3 test.
+- Sửa `scripts/smoke-api.sh`: còn dùng token giả kiểu cũ -> lấy token từ Supabase giả.
+- Thêm `scripts/e2e-ai.ts` (`npm run e2e:ai`), `npm run dev:mock-ai`, endpoint `/__test/last-match` của Supabase giả (xem độ tương đồng).
+- Đã chạy thật: 4 type check, 15 file / 96 test, build, `npm run e2e` 28/28, smoke test. PDF tiếng Việt do Edge in ra (Times New Roman, 3 trang): pdf.js giữ đúng dấu và đúng trang.
+- `e2e-ai.ts` mới chạy thử với AI GIẢ (để kiểm tra script): nạp file, hỏi, bấm trích dẫn đạt; các câu cần hiểu nghĩa không đạt như dự kiến vì AI giả chỉ so từ.
+- Lưu ý: build lại khi `wrangler dev` đang chạy có lần làm trang chủ trả 404; khởi động lại wrangler là hết.
+
 ## Trạng thái để làm tiếp
-- Bước 1 VIECCUAMINH (wrangler login): XONG. Tiếp theo: bước 2 (tạo project Supabase, chạy 2 migration, bucket limit trên Dashboard), bước 3 (.dev.vars), bước 4 (thử AI thật).
-- Việc treo: hỏi người dùng có cho gọi thử Workers AI 1 lần (vài neuron) để xác nhận bge-m3 trả 1024 chiều và llama-4-scout trả lời đúng định dạng [n] không.
+- Người dùng làm: VIECCUAMINH 1b (subdomain workers.dev) -> 1c (`npm run e2e:ai`) -> 2 (Supabase) -> 3 (.dev.vars) -> 4–6.
+- Sau 1c: xem kết quả, chỉnh `MATCH_THRESHOLD`/prompt nếu cần. Chưa kiểm tra: AI thật, Supabase thật, CPU trên Cloudflare, deploy.

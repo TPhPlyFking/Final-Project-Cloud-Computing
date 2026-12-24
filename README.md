@@ -25,7 +25,7 @@ src/
   web/           Lớp giao diện (HTML/CSS/TS thuần, Vite build)
     index.html, styles.css, main.ts
     auth.ts, api.ts, documents.ts, upload.ts, extract.ts, pdf.ts, pdf-core.ts,
-    chat.ts, sources.ts, storage.ts, dom.ts
+    chat.ts, sources.ts, storage.ts, selection.ts, dom.ts
     public/_headers  header bảo mật (CSP...)
 supabase/migrations/   Lớp dữ liệu: bảng, RLS, match_documents, Storage
 test/                  Vitest (unit, API với Supabase/AI giả, migration trên PGlite)
@@ -46,13 +46,14 @@ npm install
 
 ## Chạy local
 
-Có 3 chế độ:
+Có 4 chế độ:
 
 | Lệnh | Cần gì | Dùng để |
 |------|--------|---------|
-| `npm run dev` | `.dev.vars` + `npx wrangler login` | Chạy đầy đủ, có Workers AI (binding AI luôn chạy remote) |
+| `npm run dev` | `.dev.vars` + `npx wrangler login` + subdomain `workers.dev` | Chạy đầy đủ, có Workers AI (binding AI luôn chạy remote) |
 | `npm run dev:offline` | `.dev.vars` | Không có AI: đăng nhập, danh sách, xóa vẫn chạy (minh họa partial failure) |
 | `npm run mock:supabase` + `npm run dev:mock` | Không cần tài khoản | Supabase giả ở cổng 18321, không có AI. Dùng cho E2E. |
+| `npm run mock:supabase` + `npm run dev:mock-ai` | `npx wrangler login` + subdomain `workers.dev` | Supabase giả, Workers AI thật. Dùng cho `npm run e2e:ai`. |
 
 Mở http://localhost:8787.
 
@@ -86,6 +87,7 @@ Sửa `vars` ở **cả** phần gốc và `env.offline` trong `wrangler.jsonc`,
 npm run check       # type check (4 tsconfig) + vitest + vite build
 npm test            # chỉ vitest
 npm run e2e         # E2E giao diện: cần chạy trước mock:supabase và dev:mock
+npm run e2e:ai      # E2E với Workers AI thật (tốn neuron): cần mock:supabase và dev:mock-ai
 bash scripts/smoke-api.sh   # gọi thử API bằng curl (với dev:mock)
 ```
 

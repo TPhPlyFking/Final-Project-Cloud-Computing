@@ -11,6 +11,20 @@ npx wrangler whoami
 Sau đó `npm run dev` (bản có AI). Chưa đăng nhập thì dùng `npm run dev:offline` (mọi thứ trừ AI).
 Nếu trang trình duyệt báo `localhost refused to connect` sau khi đăng nhập: lệnh `wrangler login` đã hết thời gian chờ (khoảng 2 phút), chạy lại và bấm **Allow** nhanh hơn.
 
+### 1b. Đăng ký subdomain `workers.dev` — ⏳ CHƯA LÀM (bắt buộc trước `npm run dev`)
+Ngày 24/12/2026, `wrangler dev` bản có AI dừng với lỗi `You need to register a workers.dev subdomain before running the dev command in remote mode`.
+1. Vào https://dash.cloudflare.com → **Workers & Pages**. Lần đầu mở, Cloudflare yêu cầu chọn subdomain (hoặc mở đúng link in trong thông báo lỗi).
+2. Chọn tên subdomain. Tên này nằm trong địa chỉ app khi deploy: `https://mini-notebook.<subdomain>.workers.dev`.
+
+### 1c. Thử Workers AI thật (không cần Supabase)
+Mở 3 cửa sổ terminal, chạy lần lượt:
+```bash
+npm run mock:supabase   # cửa sổ 1: Supabase giả
+npm run dev:mock-ai     # cửa sổ 2: Worker + Workers AI thật
+npm run e2e:ai          # cửa sổ 3: kiểm tra tự động
+```
+Script nạp một PDF tiếng Việt và một TXT rồi hỏi 7 câu. Mỗi lần chạy ước tính vài trăm neuron (hạn mức 10.000/ngày). Nó in độ tương đồng từng câu để chỉnh `MATCH_THRESHOLD`.
+
 ## 2. Supabase: tạo project và chạy migration
 1. Vào https://supabase.com/dashboard → New project (gói Free). Ghi nhớ mật khẩu database.
 2. Bật pgvector không cần làm tay: migration đã có `create extension if not exists vector with schema extensions`.
@@ -38,6 +52,7 @@ npm run dev:offline  # không có AI
 Mở http://localhost:8787, tạo tài khoản, đăng nhập.
 
 ## 4. Kiểm tra phần có AI thật (chưa kiểm tra được vì cần tài khoản)
+Mục 1c đã tự kiểm tra phần AI với Supabase giả; mục này kiểm tra với Supabase thật.
 Sau bước 1–3, chạy `npm run dev` rồi làm trên http://localhost:8787:
 1. Tải một file TXT ngắn. Nếu thấy "sẵn sàng" thì embedding bge-m3 chạy được và đúng 1024 chiều (nếu sai, Worker báo "Dịch vụ AI trả kết quả không hợp lệ").
 2. Đặt câu hỏi có trong file. Mong đợi: câu trả lời có [1] và nguồn hiện tên file và trang.

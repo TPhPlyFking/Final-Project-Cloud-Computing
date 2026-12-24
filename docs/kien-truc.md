@@ -209,7 +209,7 @@ Ghi chú: ranh giới giữa PaaS, BaaS và SaaS với các dịch vụ “manag
 ## 11. Hạn chế đã biết
 
 - **Đổi model LLM so với đề:** đề yêu cầu mặc định `@cf/meta/llama-3.1-8b-instruct-fp8-fast`, nhưng ngày 24/12/2026 lệnh `npx wrangler ai models` (danh sách model tài khoản dùng được) không còn model này, trang tài liệu của nó trả 404. Mặc định đã đổi sang `@cf/meta/llama-4-scout-17b-16e-instruct`: cùng họ Meta Llama, có trong danh sách, không yêu cầu gói trả phí, không có nhãn Beta; theo `wrangler types` nó nhận `messages` và trả `response: string` như model cũ. Đánh đổi: đắt neuron hơn (xem mục 9). Code đọc được cả kiểu đầu ra OpenAI (`choices[0].message.content`) nên đổi sang model khác chỉ cần sửa biến `LLM_MODEL`.
-- Chưa chạy thử model với tài khoản thật (cần đồng ý dùng neuron), nên chất lượng trả lời tiếng Việt và việc tuân thủ định dạng [n] chưa được kiểm chứng.
+- Chưa chạy thử model thật (tài khoản Cloudflare chưa có subdomain `workers.dev`; đã có sẵn `npm run e2e:ai` để kiểm tra), nên chất lượng trả lời tiếng Việt và việc tuân thủ định dạng [n] chưa được kiểm chứng.
 - Ngưỡng tương đồng `MATCH_THRESHOLD = 0.45` là giá trị khởi đầu, cần chỉnh theo dữ liệu thật.
 - Không hỗ trợ PDF scan (cần OCR), podcast hay cộng tác nhiều người: nằm ngoài phạm vi đề.
 - Nếu người dùng đóng tab giữa chừng khi đang nạp, tài liệu giữ trạng thái `processing`; người dùng có thể xóa.
