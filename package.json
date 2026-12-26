@@ -15,7 +15,7 @@
     "mock:supabase": "node scripts/mock-supabase.ts",
     "dev:mock": "npm run build && wrangler dev --env offline --var SUPABASE_URL:http://127.0.0.1:18321 --var SUPABASE_PUBLISHABLE_KEY:sb_publishable_mock",
     "dev:mock-ai": "npm run build && wrangler dev --var SUPABASE_URL:http://127.0.0.1:18321 --var SUPABASE_PUBLISHABLE_KEY:sb_publishable_mock",
-    "e2e": "node scripts/e2e-browser.ts && node scripts/e2e-upload.ts && node scripts/e2e-account.ts && node scripts/e2e-ui.ts && node scripts/e2e-notebook.ts",
+    "e2e": "node scripts/e2e-browser.ts && node scripts/e2e-upload.ts && node scripts/e2e-account.ts && node scripts/e2e-ui.ts && node scripts/e2e-notebook.ts && node scripts/e2e-season.ts",
     "e2e:ai": "node scripts/e2e-ai.ts",
     "load:health": "node scripts/load-health.ts"
   },

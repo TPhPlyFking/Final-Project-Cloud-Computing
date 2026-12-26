@@ -84,50 +84,6 @@ await runSections({
     await pickTheme(page, "system");
     check("quay về Theo máy", (await theme(page)) === "light" && (await page.evaluate(() => localStorage.getItem("theme"))) === null);
   },
-  "Tuyết rơi": async () => {
-    const snowing = () => page.$$eval("canvas.snow", (e) => e.length === 1);
-    await pickTheme(page, "light");
-    check("nền sáng: không có tuyết, không hiện nút", !(await snowing()) && !(await visible(page, "#snow-btn")));
-    await pickTheme(page, "dark");
-    check("nền tối: tuyết rơi", await snowing());
-    const moving = await page.evaluate(async () => {
-      const canvas = document.querySelector<HTMLCanvasElement>("canvas.snow")!;
-      const before = canvas.toDataURL();
-      await new Promise((r) => setTimeout(r, 200));
-      return canvas.toDataURL() !== before;
-    });
-    check("bông tuyết đang chuyển động", moving);
-    const under = await page.evaluate(() => {
-      const box = document.querySelector("#login-btn")!.getBoundingClientRect();
-      return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.id;
-    });
-    check("tuyết không che thao tác bấm và nằm sau chữ", under === "login-btn" && (await page.$eval("canvas.snow", (e) => getComputedStyle(e).zIndex)) === "-1", String(under));
-    const tabHidden = (hidden: boolean) => page.evaluate((h) => {
-      Object.defineProperty(document, "hidden", { configurable: true, get: () => h });
-      document.dispatchEvent(new Event("visibilitychange"));
-    }, hidden);
-    await tabHidden(true);
-    check("tab ẩn: dừng", !(await snowing()));
-    await tabHidden(false);
-    check("quay lại tab: rơi tiếp", await snowing());
-    await page.click("#snow-btn");
-    check("bấm nút: tắt", !(await snowing()) && (await page.$eval("#snow-btn", (e) => e.getAttribute("aria-pressed"))) === "false");
-    await page.reload({ waitUntil: "networkidle0" });
-    check("nhớ lựa chọn tắt sau khi tải lại", !(await snowing()));
-    await page.click("#snow-btn");
-    check("bấm lại: bật", await snowing());
-    await pickTheme(page, "system");
-    await systemTheme(page, "light");
-    await new Promise((r) => setTimeout(r, 350));
-    check("Theo máy đang sáng: không tuyết", !(await snowing()));
-    await systemTheme(page, "dark");
-    await new Promise((r) => setTimeout(r, 350));
-    check("Theo máy đang tối: có tuyết", await snowing());
-    await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }, { name: "prefers-reduced-motion", value: "reduce" }]);
-    await page.waitForFunction(() => !document.querySelector("canvas.snow"), { timeout: 2000 }).catch(() => undefined); // sự kiện đổi cài đặt đến sau
-    check("máy bật giảm chuyển động: không tuyết, không hiện nút", !(await snowing()) && !(await visible(page, "#snow-btn")));
-    await systemTheme(page, "dark");
-  },
   "Không chớp màu khi tải trang": async () => {
     const context = await browser.createBrowserContext();
     const p = await context.newPage();

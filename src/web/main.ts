@@ -10,7 +10,7 @@ import { closeViewer, openViewer, setupViewer } from "./viewer";
 import { resetUploads, uploadFiles } from "./upload";
 import { setupDropzone } from "./dropzone";
 import { setupTheme } from "./theme";
-import { setupSnow } from "./snow";
+import { setupSeason } from "./season";
 import { resetChat, setupChat } from "./chat";
 import { loadNotes, resetNotes, setupNotes, showPane } from "./notes";
 import { setupPasswordReveal } from "./forms";
@@ -96,7 +96,7 @@ export function switchTab(tab: "docs" | "chat" | "sources"): void {
 
 async function start(): Promise<void> {
   setupTheme();
-  setupSnow($as("snow-btn", HTMLButtonElement));
+  setupSeason();
   setupTabs();
   setupDocuments();
   setupViewer();

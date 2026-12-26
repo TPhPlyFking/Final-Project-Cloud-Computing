@@ -1,0 +1,20 @@
+<svg class="decor" viewBox="0 0 420 260" aria-hidden="true" focusable="false">
+  <g class="d-float d1">
+    <rect class="d-paper" x="34" y="56" width="128" height="164" rx="10" transform="rotate(-9 98 138)"/>
+    <path class="d-line" d="M62 98l74-11M65 118l74-12M68 138l52-8"/>
+  </g>
+  <g class="d-float d2">
+    <rect class="d-paper" x="132" y="34" width="150" height="190" rx="10"/>
+    <path class="d-line" d="M154 70h106M154 92h90M154 160h106M154 182h70"/>
+    <rect class="d-mark" x="148" y="108" width="118" height="34" rx="6"/>
+    <path class="d-ink" d="M158 119h96M158 131h64"/>
+  </g>
+  <g class="d-float d3">
+    <path class="d-bubble" d="M258 126h112a14 14 0 0 1 14 14v40a14 14 0 0 1-14 14h-70l-24 20 4-20h-22a14 14 0 0 1-14-14v-40a14 14 0 0 1 14-14z"/>
+    <path class="d-bubble-ink" d="M266 150h94M266 170h58"/>
+    <rect class="d-mark" x="338" y="162" width="28" height="18" rx="5"/>
+  </g>
+  <path class="d-spark s1" d="M330 46l6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/>
+  <path class="d-spark s2" d="M44 26l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+  <path class="d-spark s3" d="M392 92l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+</svg>

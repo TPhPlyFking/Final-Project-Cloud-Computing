@@ -97,7 +97,8 @@ Dừng `npm run dev` đang chạy (Ctrl+C) rồi chạy lại, vì thư mục `d
 3. Mở app trên điện thoại (sau khi deploy): chọn file, đổi sáng/tối, đăng ký.
 4. Bấm **Mở** ở một file TXT hoặc MD đã tải lên từ trước: chữ tiếng Việt phải đúng, hiện trong khung bên phải.
 5. Tải một file mới, chờ vài giây: khung chat có 3 câu gợi ý riêng của file. Với file cũ, bấm **Tóm tắt** trong hàng tài liệu để tạo (mỗi file một lần, khoảng 20 neuron).
-6. Hỏi một câu, bấm **Sao chép** rồi dán thử vào chỗ khác; bấm **Lưu ghi chú**, tải lại trang, mở **Ghi chú** xem còn không; bấm **Xuất hội thoại** và mở file `.md` vừa tải.
+6. Bấm nút chiếc lá trên thanh đầu, thử lần lượt Xuân / Hạ / Thu / Đông ở nền sáng và nền tối.
+7. Hỏi một câu, bấm **Sao chép** rồi dán thử vào chỗ khác; bấm **Lưu ghi chú**, tải lại trang, mở **Ghi chú** xem còn không; bấm **Xuất hội thoại** và mở file `.md` vừa tải.
 
 ## 5. Deploy lên Cloudflare (gói Free, subdomain workers.dev)
 ```bash

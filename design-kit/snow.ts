@@ -70,35 +70,3 @@ export function createSnow(): { setEnabled(on: boolean): void } {
     },
   };
 }
-
-const KEY = "snow";
-
-function savedOn(): boolean {
-  try {
-    return localStorage.getItem(KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
-
-/** Nút bông tuyết. Tuyết chỉ rơi khi nền đang tối, kể cả "Theo máy" (theo dõi data-theme do theme.ts đặt). */
-export function setupSnow(button: HTMLButtonElement): void {
-  const snow = createSnow();
-  const root = document.documentElement;
-  let on = savedOn();
-  const sync = () => {
-    button.setAttribute("aria-pressed", String(on));
-    snow.setEnabled(on && root.dataset.theme === "dark");
-  };
-  button.addEventListener("click", () => {
-    on = !on;
-    try {
-      localStorage.setItem(KEY, on ? "on" : "off");
-    } catch {
-      // Không lưu được (chế độ riêng tư): vẫn áp dụng cho lần mở này.
-    }
-    sync();
-  });
-  new MutationObserver(sync).observe(root, { attributeFilter: ["data-theme"] });
-  sync();
-}

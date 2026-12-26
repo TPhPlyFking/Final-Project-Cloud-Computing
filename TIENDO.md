@@ -239,6 +239,17 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Chỉ transform và opacity, 150–300 ms; máy bật giảm chuyển động thì tắt hết (`test/motion-css.test.ts` và e2e-ui canh).
 - Đã chạy thật: check 243 test; E2E 39 + 24 + 32 + 51 + 43. Kịch bản notebook chạy lặp 9 lần đều đạt, sau khi sửa hai chỗ của chính kịch bản: chờ file tải về lâu hơn (trình duyệt ghi file có lúc quá 3 giây) và đo chiều cao nút không bị lệch bởi hiệu ứng trượt.
 
+### Trang trí theo 4 mùa (mục 3 của đợt Giáng Sinh, bổ sung)
+
+Lần đọc yêu cầu trước mình chỉ thấy phần tuyết rơi; bản hiện tại yêu cầu đủ 4 mùa nên làm bổ sung.
+
+- `design-kit/seasons.ts` (bảng tháng, ngày Giáng Sinh, màu; không đụng DOM) và `season-scene.ts` (vẽ hạt, mở rộng từ `snow.ts`), kèm 5 hình SVG tự vẽ và README cách chép sang app khác. App dùng thẳng bộ này nên `design-kit/` giờ nằm trong git; `src/web/snow.ts` đã bỏ.
+- Xuân: cánh đào và hoa mai. Hạ: đom đóm (nền tối), lá xanh và nắng nhẹ (nền sáng). Thu: lá vàng xoay. Đông: tuyết, chỉ ở nền tối. Từ 15 đến 31/12 thêm cây thông.
+- Nút chiếc lá trên thanh đầu mở menu: bật/tắt và Tự động / Xuân / Hạ / Thu / Đông, nhớ lựa chọn. Giảm chuyển động thì không có hạt, chỉ còn hình tĩnh.
+- Chữ đạt AA: nền sáng dùng hạt màu nhạt (`test/seasons.test.ts` tính từng màu), nền tối lót nền cho mọi chữ trần (E2E quét cả trang).
+- Test và E2E bắt được khi làm: 5 màu hạt nhạt chưa đủ tương phản, và thanh đầu tràn ngang ở bề rộng 390 khi chưa đăng nhập. Đã sửa.
+- Đã chạy thật: check 250 test; E2E 39 + 24 + 32 + 39 + 43 + 30 (phần tuyết chuyển từ e2e-ui sang `scripts/e2e-season.ts`); đã xem ảnh 4 mùa ở hai nền. Đổi tháng được thử bằng cách chỉnh đồng hồ trong trình duyệt.
+
 ## Trạng thái để làm tiếp
 - Đợt Giáng Sinh (prompt-giang-sinh.md) xong cả 6 giai đoạn, commit local, chưa push.
 - Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> 3c (chạy migration `guides_notes`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.

@@ -35,10 +35,11 @@ src/
     chat-empty.ts, guides.ts, suggestions.ts        màn hình trống: lời chào, tóm tắt, câu gợi ý
     notes.ts, conversation.ts                       ghi chú, sao chép, xuất hội thoại
     viewer.ts      xem file TXT/MD trong app
-    auth.ts, api.ts, storage.ts, dom.ts, theme.ts, snow.ts
+    auth.ts, api.ts, storage.ts, dom.ts, theme.ts, season.ts
     public/logo.svg  logo và favicon
     public/theme.js  đặt màu sáng/tối trước khi vẽ trang
     public/_headers  header bảo mật (CSP...)
+design-kit/            Logo, hình trang trí và hiệu ứng 4 mùa (dùng lại được, xem README trong đó)
 supabase/migrations/   Lớp dữ liệu: bảng, RLS, match_documents, Storage, profiles,
                        document_guides, notes
 test/                  Vitest (unit, API với Supabase/AI giả, migration trên PGlite)
@@ -100,7 +101,7 @@ Sửa `vars` ở **cả** phần gốc và `env.offline` trong `wrangler.jsonc`,
 ```bash
 npm run check       # type check (4 tsconfig) + vitest + vite build
 npm test            # chỉ vitest
-npm run e2e         # E2E giao diện (5 kịch bản: hỏi đáp, kéo thả, tài khoản, sáng/tối + hiệu ứng, tóm tắt + ghi chú + xem file): cần chạy trước mock:supabase và dev:mock
+npm run e2e         # E2E giao diện (6 kịch bản: hỏi đáp, kéo thả, tài khoản, sáng/tối + hiệu ứng, tóm tắt + ghi chú + xem file, 4 mùa): cần chạy trước mock:supabase và dev:mock
 npm run load:health # thử tải nhỏ /api/health (tối đa 20 yêu cầu cùng lúc), cần dev:mock hoặc dev:offline
 npm run e2e:ai      # E2E với Workers AI thật (tốn neuron): cần mock:supabase và dev:mock-ai
 bash scripts/smoke-api.sh   # gọi thử API bằng curl (với dev:mock)

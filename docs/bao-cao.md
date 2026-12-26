@@ -51,6 +51,7 @@ Tóm tắt từ [kien-truc.md](kien-truc.md); khi viết bản nộp thì đưa 
 | Kéo thả nhiều file | Hàng đợi tuần tự ở trình duyệt, mỗi file có trạng thái riêng, một file lỗi không dừng file khác | `src/web/dropzone.ts`, `upload-queue.ts` |
 | Tài khoản và hồ sơ | Bảng `profiles` có RLS, trigger tạo hồ sơ khi đăng ký và không bao giờ chặn đăng ký | `supabase/migrations/20261226000001_profiles.sql`, `src/shared/profile.ts` |
 | Giao diện | Một hệ biến màu cho sáng và tối, đạt tương phản WCAG AA (có test); hiệu ứng tôn trọng `prefers-reduced-motion` | `src/web/styles.css`, `test/contrast.test.ts` |
+| Trang trí theo mùa | Tự đổi theo tháng của máy, tắt được; hạt nằm sau nội dung và chữ vẫn đạt AA (có test) | `design-kit/`, `src/web/season.ts` |
 | Nạp tài liệu | Tách chữ PDF ở trình duyệt, chia lô, cắt đoạn 800–1000 ký tự chồng 150, embedding cả lô trong một lời gọi | `src/web/upload.ts`, `src/worker/chunk.ts` |
 | Hỏi đáp | Tìm top 5 đoạn vượt ngưỡng, không có thì không gọi LLM; mỗi đoạn mang nhãn riêng để không lẫn với số mục của tài liệu; bỏ trích dẫn không tồn tại, thiếu nguồn thì nhờ LLM viết lại một lần | `src/worker/routes.ts`, `citations.ts` |
 | Tóm tắt và câu gợi ý | Mỗi tài liệu gọi LLM đúng một lần nhờ khóa chính trong database; lỗi thì dùng câu gợi ý chung | `src/worker/guide.ts`, `supabase/migrations/20261226000002_guides_notes.sql` |
@@ -68,8 +69,8 @@ Các kết quả dưới đây chạy trên **máy phát triển** ngày 26/12/2
 
 | Kiểm thử | Kết quả |
 |----------|---------|
-| Test tự động (`npm run check`) | 243/243 đạt |
-| E2E trên trình duyệt Edge (`npm run e2e`): hỏi đáp 39, kéo thả 24, tài khoản 32, giao diện 51, tóm tắt + ghi chú + xem file 43 | 189/189 đạt |
+| Test tự động (`npm run check`) | 250/250 đạt |
+| E2E trên trình duyệt Edge (`npm run e2e`): hỏi đáp 39, kéo thả 24, tài khoản 32, giao diện 39, tóm tắt + ghi chú + xem file 43, trang trí 4 mùa 30 | 207/207 đạt |
 | RLS giữa hai người dùng, chạy trên PostgreSQL trong Node (PGlite) | Đạt (nằm trong số test tự động) |
 | Chạy với Supabase thật: đăng nhập, nạp tài liệu, hỏi đáp | Nhóm đã dùng thử, chạy đúng (không có bộ kiểm tra tự động) |
 | Bảng `profiles`, `document_guides`, `notes` trên Supabase thật | Chưa kiểm tra |

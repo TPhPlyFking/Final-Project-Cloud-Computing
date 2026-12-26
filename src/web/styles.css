@@ -83,16 +83,24 @@ form { display: grid; gap: .8rem; }
 .brand img { flex: none; }
 #user-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; flex: none; }
-/* Tuyết chỉ có ở nền tối, nên nút cũng chỉ hiện khi bấm vào có tác dụng. */
-#snow-btn { width: 2.5rem; padding: 0; justify-content: center; color: var(--muted); }
-#snow-btn[aria-pressed="true"] { background: var(--subtle); color: var(--text); }
-:root:not([data-theme="dark"]) #snow-btn { display: none; }
-@media (prefers-reduced-motion: reduce) { #snow-btn { display: none; } }
-/* Rơi SAU nội dung: hạt tuyết nằm trên chữ trông giống dấu tiếng Việt. Thẻ, tin nhắn, ô nhập che tuyết. */
-.snow { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-:root[data-theme="dark"] :is(.col h2, .chat-empty h3, .chat-empty p, .side-empty p, #docs-empty, #question-count, #notes-message, .select-all, .msg-actions button:not(:hover), #export-btn:not(:hover), .panes button[aria-pressed="false"]:not(:hover)) { background: var(--bg); }
-:root[data-theme="dark"] #col-chat { background: none; }
-:root[data-theme="dark"] .msg.bot:not(.error) { background: var(--panel); }
+#season-btn { width: 2.5rem; padding: 0; justify-content: center; color: var(--muted); }
+:root:has(#season-menu:popover-open) #season-btn { background: var(--subtle); color: var(--text); }
+.season-menu { width: 15rem; margin: 0; inset: auto; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--text); }
+.season-menu:popover-open { display: grid; gap: .5rem; }
+.season-choices { display: grid; }
+.season-choices label { display: flex; align-items: center; gap: .6rem; min-height: 2.25rem; cursor: pointer; }
+.season-choices label:has(:disabled) { opacity: .55; cursor: default; }
+.season-menu input[type="radio"] { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; flex: none; accent-color: var(--accent); }
+.season-art { display: flex; gap: .25rem; }
+.season-art img { width: 1.75rem; height: 1.75rem; }
+.season-art.large { justify-content: flex-end; gap: .75rem; max-width: 26rem; margin-top: -2.6rem; }
+.season-art.large img { width: 5.5rem; height: 5.5rem; }
+/* Hạt rơi SAU nội dung: hạt nhỏ nằm trên chữ trông giống dấu tiếng Việt. Thẻ, tin nhắn, ô nhập che hạt. */
+.season-canvas { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+:root[data-particles] #col-chat { background: none; }
+:root[data-particles] .msg.bot:not(.error) { background: var(--panel); }
+/* Nền tối dùng hạt sáng màu: lót nền cho mọi chữ không nằm trên thẻ (E2E quét cả trang). Nền sáng dùng hạt nhạt, chữ vẫn đủ tương phản. */
+:root[data-particles][data-theme="dark"] :is(.col h2, .chat-empty h3, .chat-empty p, .side-empty p, #docs-empty, #question-count, #notes-message, .select-all, .msg-actions button:not(:hover), #export-btn:not(:hover), .panes button[aria-pressed="false"]:not(:hover), .auth-intro h1, .auth-intro p, .page h1, .page > p, .page > button:not(:hover)) { background: var(--bg); }
 .theme { display: flex; flex: none; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius); }
 .theme label { display: grid; place-items: center; width: 2.25rem; height: 2.1rem; border-radius: 6px; color: var(--muted); cursor: pointer; }
 .theme label:has(:checked) { background: var(--subtle); color: var(--text); }
@@ -269,7 +277,8 @@ button.cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; border-radius: 
 /* ---------------------------------------------------------------- Màn hình hẹp: 1 cột + thanh tab, đích chạm 44px */
 @media (max-width: 900px) { #user-email { display: none; } }
 /* Điện thoại, đã đăng nhập: thanh đầu có thêm nút nên chỉ giữ biểu tượng. */
-@media (max-width: 480px) { .topbar:has(#logout-btn:not([hidden])) .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* Chưa đăng nhập: giữ tên app, hình theo mùa đã có bản lớn ngay trong trang. */
+@media (max-width: 480px) { .topbar:has(#logout-btn[hidden]) .season-art { display: none; } .topbar:has(#logout-btn:not([hidden])) .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 760px) {
   .topbar { gap: .25rem; padding-inline: .9rem; }
   .topbar button { width: 2.75rem; min-height: 2.75rem; padding: 0; justify-content: center; }
@@ -278,6 +287,9 @@ button.cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; border-radius: 
   .auth, .page { padding: 1.25rem .9rem 2rem; }
   .auth h1 { font-size: 1.6rem; }
   .decor { max-width: 11rem; margin: 0 auto; }
+  .season-art.large { justify-content: center; margin-top: -.6rem; }
+  .season-art.large img { width: 3.5rem; height: 3.5rem; }
+  .season-choices label, .season-menu .checkbox { min-height: 2.75rem; }
   .auth-panel, .page form { padding: 1.1rem; }
   .auth-panel form > button, .page form > button { justify-self: stretch; min-height: 2.9rem; }
   button.link, button.danger { min-height: 2.75rem; min-width: 2.75rem; }

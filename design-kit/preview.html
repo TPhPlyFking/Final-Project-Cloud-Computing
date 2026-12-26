@@ -1,0 +1,144 @@
+<!doctype html><meta charset="utf-8"><style>/* Dùng biến màu có sẵn của app: --panel --line --field-line --accent --accent-ink --mark --mark-ink */
+.decor { width: 100%; max-width: 420px; height: auto; fill: none; stroke-linecap: round; }
+.d-paper { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
+.d-line { stroke: var(--field-line); stroke-width: 6; opacity: .45; }
+.d-mark { fill: var(--mark); }
+.d-ink { stroke: var(--mark-ink); stroke-width: 5; }
+.d-bubble { fill: var(--accent); }
+.d-bubble-ink { stroke: var(--accent-ink); stroke-width: 6; }
+.d-spark { fill: var(--accent); transform-box: fill-box; transform-origin: center; animation: d-twinkle 3s ease-in-out infinite; }
+.s2 { animation-delay: 1s; } .s3 { animation-delay: 2s; }
+.d-float { animation: d-float 6s ease-in-out infinite; }
+.d2 { animation-delay: -2s; } .d3 { animation-delay: -4s; }
+@keyframes d-float { 50% { transform: translateY(-7px); } }
+@keyframes d-twinkle { 50% { transform: scale(.6); opacity: .5; } }
+.snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+@media (prefers-reduced-motion: reduce) { .d-float, .d-spark { animation: none; } }
+body{margin:0;background:#10161b;display:flex;font-family:system-ui}.p{width:460px;padding:30px;height:420px}</style><body><div class="p" style="--bg:#f1f4f6;--panel:#fff;--line:#d3dbe1;--field-line:#75838f;--accent:#1b5e8c;--accent-ink:#fff;--mark:#ffe08a;--mark-ink:#463200;background:#f1f4f6;color:#17212b"><svg width="72" height="72" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Mini Notebook">
+  <rect width="48" height="48" rx="12" fill="#1b5e8c"/>
+  <path d="M13 10h16l8 8v19a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3z" fill="#fff"/>
+  <path d="M29 10v6a2 2 0 0 0 2 2h6z" fill="#8cc4ec"/>
+  <rect x="15" y="21" width="15" height="3" rx="1.5" fill="#1b5e8c"/>
+  <rect x="14" y="27" width="19" height="6" rx="2" fill="#ffd45c"/>
+  <rect x="16" y="28.5" width="14" height="3" rx="1.5" fill="#463200"/>
+  <rect x="15" y="35" width="10" height="3" rx="1.5" fill="#1b5e8c"/>
+</svg>
+<b style="font-size:26px;margin-left:12px">Mini Notebook</b><br><svg class="decor" viewBox="0 0 420 260" aria-hidden="true" focusable="false">
+  <g class="d-float d1">
+    <rect class="d-paper" x="34" y="56" width="128" height="164" rx="10" transform="rotate(-9 98 138)"/>
+    <path class="d-line" d="M62 98l74-11M65 118l74-12M68 138l52-8"/>
+  </g>
+  <g class="d-float d2">
+    <rect class="d-paper" x="132" y="34" width="150" height="190" rx="10"/>
+    <path class="d-line" d="M154 70h106M154 92h90M154 160h106M154 182h70"/>
+    <rect class="d-mark" x="148" y="108" width="118" height="34" rx="6"/>
+    <path class="d-ink" d="M158 119h96M158 131h64"/>
+  </g>
+  <g class="d-float d3">
+    <path class="d-bubble" d="M258 126h112a14 14 0 0 1 14 14v40a14 14 0 0 1-14 14h-70l-24 20 4-20h-22a14 14 0 0 1-14-14v-40a14 14 0 0 1 14-14z"/>
+    <path class="d-bubble-ink" d="M266 150h94M266 170h58"/>
+    <rect class="d-mark" x="338" y="162" width="28" height="18" rx="5"/>
+  </g>
+  <path class="d-spark s1" d="M330 46l6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/>
+  <path class="d-spark s2" d="M44 26l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+  <path class="d-spark s3" d="M392 92l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+</svg>
+</div><div class="p" style="--panel:#192128;--line:#313e49;--field-line:#7b8995;--accent:#8cc4ec;--accent-ink:#0b2233;--mark:#5e4a0c;--mark-ink:#ffe9ad;background:#10161b;color:#e6ecf0"><svg width="72" height="72" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Mini Notebook">
+  <rect width="48" height="48" rx="12" fill="#1b5e8c"/>
+  <path d="M13 10h16l8 8v19a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3z" fill="#fff"/>
+  <path d="M29 10v6a2 2 0 0 0 2 2h6z" fill="#8cc4ec"/>
+  <rect x="15" y="21" width="15" height="3" rx="1.5" fill="#1b5e8c"/>
+  <rect x="14" y="27" width="19" height="6" rx="2" fill="#ffd45c"/>
+  <rect x="16" y="28.5" width="14" height="3" rx="1.5" fill="#463200"/>
+  <rect x="15" y="35" width="10" height="3" rx="1.5" fill="#1b5e8c"/>
+</svg>
+<b style="font-size:26px;margin-left:12px">Mini Notebook</b><br><svg class="decor" viewBox="0 0 420 260" aria-hidden="true" focusable="false">
+  <g class="d-float d1">
+    <rect class="d-paper" x="34" y="56" width="128" height="164" rx="10" transform="rotate(-9 98 138)"/>
+    <path class="d-line" d="M62 98l74-11M65 118l74-12M68 138l52-8"/>
+  </g>
+  <g class="d-float d2">
+    <rect class="d-paper" x="132" y="34" width="150" height="190" rx="10"/>
+    <path class="d-line" d="M154 70h106M154 92h90M154 160h106M154 182h70"/>
+    <rect class="d-mark" x="148" y="108" width="118" height="34" rx="6"/>
+    <path class="d-ink" d="M158 119h96M158 131h64"/>
+  </g>
+  <g class="d-float d3">
+    <path class="d-bubble" d="M258 126h112a14 14 0 0 1 14 14v40a14 14 0 0 1-14 14h-70l-24 20 4-20h-22a14 14 0 0 1-14-14v-40a14 14 0 0 1 14-14z"/>
+    <path class="d-bubble-ink" d="M266 150h94M266 170h58"/>
+    <rect class="d-mark" x="338" y="162" width="28" height="18" rx="5"/>
+  </g>
+  <path class="d-spark s1" d="M330 46l6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/>
+  <path class="d-spark s2" d="M44 26l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+  <path class="d-spark s3" d="M392 92l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+</svg>
+</div><script>onerror=(m)=>document.title=m;// Tuyết rơi cho nền tối. Tự dừng khi: chuyển sang sáng, người dùng tắt, tab bị ẩn, hoặc máy bật giảm chuyển động.
+// Dùng: const snow = createSnow(); snow.setEnabled(true | false);
+function createSnow() {
+    const canvas = document.createElement("canvas");
+    canvas.className = "snow";
+    canvas.setAttribute("aria-hidden", "true");
+    const ctx = canvas.getContext("2d");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let flakes = [];
+    let enabled = false;
+    let frame = 0;
+    let last = 0;
+    const newFlake = (y) => ({
+        x: Math.random() * innerWidth,
+        y,
+        r: 1 + Math.random() * 2.2,
+        speed: 18 + Math.random() * 34, // px mỗi giây
+        phase: Math.random() * Math.PI * 2,
+    });
+    function resize() {
+        const ratio = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * ratio;
+        canvas.height = innerHeight * ratio;
+        ctx?.setTransform(ratio, 0, 0, ratio, 0, 0);
+        const count = Math.min(110, Math.round(innerWidth / 14));
+        flakes = Array.from({ length: count }, () => newFlake(Math.random() * innerHeight));
+    }
+    function draw(now) {
+        if (!ctx)
+            return;
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        ctx.fillStyle = "rgba(235, 244, 255, 0.65)";
+        for (const f of flakes) {
+            f.y += f.speed * dt;
+            f.x += Math.sin(now / 1400 + f.phase) * 12 * dt;
+            if (f.y > innerHeight + 4)
+                Object.assign(f, newFlake(-4));
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        frame = requestAnimationFrame(draw);
+    }
+    function update() {
+        cancelAnimationFrame(frame);
+        const run = enabled && !reduced.matches && !document.hidden;
+        if (!run) {
+            canvas.remove();
+            return;
+        }
+        if (!canvas.isConnected) {
+            document.body.append(canvas);
+            resize();
+        }
+        last = performance.now();
+        frame = requestAnimationFrame(draw);
+    }
+    addEventListener("resize", () => canvas.isConnected && resize());
+    document.addEventListener("visibilitychange", update);
+    reduced.addEventListener("change", update);
+    return {
+        setEnabled(on) {
+            enabled = on;
+            update();
+        },
+    };
+}
+createSnow().setEnabled(true)</script>

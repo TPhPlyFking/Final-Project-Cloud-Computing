@@ -12,16 +12,16 @@
     <!-- Biểu tượng: Lucide (giấy phép ISC) -->
     <svg width="0" height="0" class="sr-only" aria-hidden="true">
       <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
-      <symbol id="i-snow" viewBox="0 0 24 24"><path d="m10 20-1.25-2.5L6 18M10 4 8.75 6.5 6 6M14 20l1.25-2.5L18 18M14 4l1.25 2.5L18 6M17 21l-3-6h-4M17 3l-3 6 1.5 3M2 12h6.5L10 9M20 10l-1.5 2 1.5 2M22 12h-6.5L14 15M4 10l1.5 2L4 14M7 21l3-6-1.5-3M7 3l3 6h4" /></symbol>
+      <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" /><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" /></symbol>
       <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
       <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M8 21h8M12 17v4" /></symbol>
       <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
       <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></symbol>
     </svg>
     <header class="topbar">
-      <strong class="brand"><img src="/logo.svg" alt="" width="32" height="32" /><span class="brand-name">Mini Notebook</span></strong>
+      <strong class="brand"><img src="/logo.svg" alt="" width="32" height="32" /><span class="brand-name">Mini Notebook</span><span class="season-art"></span></strong>
       <span id="user-email" class="muted"></span>
-      <button id="snow-btn" class="link" type="button" title="Tuyết rơi" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-snow" /></svg><span class="sr-only">Tuyết rơi</span></button>
+      <button id="season-btn" class="link" type="button" title="Trang trí theo mùa" popovertarget="season-menu"><svg class="icon" aria-hidden="true"><use href="#i-leaf" /></svg><span class="sr-only">Trang trí theo mùa</span></button>
       <div class="theme" role="radiogroup" aria-label="Màu giao diện">
         <label title="Sáng"><input type="radio" name="theme" value="light" /><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span class="sr-only">Sáng</span></label>
         <label title="Tối"><input type="radio" name="theme" value="dark" /><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span class="sr-only">Tối</span></label>
@@ -30,6 +30,18 @@
       <button id="profile-btn" class="link" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span>Hồ sơ</span></button>
       <button id="logout-btn" class="link" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg><span>Đăng xuất</span></button>
     </header>
+
+    <div id="season-menu" class="season-menu" popover>
+      <label class="checkbox"><input id="season-on" type="checkbox" checked /> Trang trí theo mùa</label>
+      <div class="season-choices" role="radiogroup" aria-label="Chọn mùa">
+        <label><input type="radio" name="season" value="auto" checked /> <span id="season-auto">Tự động</span></label>
+        <label><input type="radio" name="season" value="spring" /> Xuân</label>
+        <label><input type="radio" name="season" value="summer" /> Hạ</label>
+        <label><input type="radio" name="season" value="autumn" /> Thu</label>
+        <label><input type="radio" name="season" value="winter" /> Đông</label>
+      </div>
+      <p id="season-note" class="muted small" hidden></p>
+    </div>
 
     <p id="global-error" class="banner error" role="alert" hidden></p>
     <div id="profile-prompt" class="banner info" role="status" hidden>
@@ -63,6 +75,7 @@
           <path class="d-spark s2" d="M44 26l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
           <path class="d-spark s3" d="M392 92l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
         </svg>
+        <div class="season-art large"></div>
       </section>
 
       <section id="login-screen" class="auth-panel" aria-labelledby="login-title">
