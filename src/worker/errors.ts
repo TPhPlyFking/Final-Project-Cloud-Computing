@@ -9,6 +9,8 @@ export type ErrorCode =
   | "AI_UNAVAILABLE"
   | "DB_UNAVAILABLE"
   | "PROFILE_UNAVAILABLE"
+  | "GUIDE_UNAVAILABLE"
+  | "NOT_READY"
   | "CONFIG_MISSING"
   | "INTERNAL";
 

@@ -12,9 +12,11 @@ let hasProfile = false;
 /** Tăng mỗi khi đổi người dùng: bỏ qua phản hồi đến muộn của người trước. */
 let session = 0;
 let fields: FormFields;
+let onName: (fullName: string) => void = () => {};
 
 function fill(profile: ProfileData | null): void {
   hasProfile = profile !== null;
+  onName(profile?.full_name ?? "");
   for (const field of PROFILE_FIELDS) input(field).value = profile?.[field] ?? "";
   $("pf-consent-row").hidden = hasProfile;
   $as("pf-consent", HTMLInputElement).checked = false;
@@ -37,6 +39,8 @@ export async function openProfile(email: string): Promise<void> {
   const mine = session;
   const message = $("profile-message");
   const save = $as("profile-save", HTMLButtonElement);
+  const form = $as("profile-form", HTMLFormElement);
+  form.inert = true; // đang tải: chưa cho gõ, vì tải xong sẽ điền đè lên
   $("pf-email").textContent = email;
   fields.clearErrors();
   message.textContent = "Đang tải hồ sơ…";
@@ -49,11 +53,14 @@ export async function openProfile(email: string): Promise<void> {
     save.disabled = false;
   } catch (err) {
     if (mine === session) message.textContent = err instanceof Error ? err.message : "Không tải được hồ sơ.";
+  } finally {
+    if (mine === session) form.inert = false;
   }
 }
 
 export function resetProfile(): void {
   session++;
+  $("profile-form").inert = false;
   fill(null);
   fields.clearErrors();
   $("pf-email").textContent = "";
@@ -61,7 +68,9 @@ export function resetProfile(): void {
   $("profile-prompt").hidden = true;
 }
 
-export function setupProfile(): void {
+/** nameChanged: nhận họ tên mỗi khi tải, lưu hoặc đổi người dùng ("" = chưa có). */
+export function setupProfile(nameChanged: (fullName: string) => void): void {
+  onName = nameChanged;
   const consent = $as("pf-consent", HTMLInputElement);
   fields = new FormFields([
     { input: input("full_name"), error: () => profileFieldError("full_name", input("full_name").value) },

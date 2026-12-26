@@ -215,6 +215,15 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Đã chạy thật: check 208 test; E2E 39 + 23 + 31 + 50 + 12 (tắt khi tab ẩn, giảm chuyển động, nhớ lựa chọn, Theo máy); đã xem ảnh.
 - Việc "tab ẩn" được thử bằng cách giả lập `document.hidden`, chưa thử chuyển tab thật.
 
+### Đợt Giáng Sinh, giai đoạn 4: lấp chỗ trống, tóm tắt và câu gợi ý
+
+- Migration mới `supabase/migrations/20261226000002_guides_notes.sql` (bảng `document_guides` và `notes` cho giai đoạn 5, có RLS). **Bạn phải chạy**; chưa chạy thì app dùng câu gợi ý chung, không báo lỗi.
+- `POST /api/documents/:id/guide`: chèn hàng `pending` trước (khóa chính là `document_id`) rồi mới gọi LLM, nên mỗi tài liệu gọi đúng một lần kể cả hai yêu cầu cùng lúc. LLM nhận tối đa 6 đoạn rải đều. Lỗi AI hoặc sai định dạng thì lưu `failed` và không gọi lại nữa, đúng yêu cầu "đúng 1 lần".
+- Giao diện: lời chào theo tên trong hồ sơ, 3 nút gợi ý (nhiều tài liệu thì lấy xoay vòng), tóm tắt khi chỉ chọn một tài liệu, nút "Tóm tắt" trong từng hàng (tài liệu cũ thì tạo ở lần bấm đầu), hình nhỏ ở hai cột trống.
+- Câu gợi ý chung chọn theo số đo với bge-m3 thật trên 5 tài liệu: "Tài liệu này nói về điều gì?" luôn bị ngưỡng tương đồng chặn nên không dùng. Ba câu đang dùng vẫn có thể ra "Không tìm thấy" với tài liệu không nhắc tới ý đó.
+- Lỗi cũ tìm thấy khi chạy E2E: trang Hồ sơ cho gõ khi đang tải, tải xong thì điền đè. Đã khóa form tới khi tải xong.
+- Đã chạy thật: check 233 test; E2E 39 + 23 + 32 + 50 + 25; e2e:ai 38 kiểm tra với AI thật (3 tóm tắt đúng, câu gợi ý nào cũng có nguồn, file cài lệnh "BANANA99" không làm hỏng tóm tắt). Tốn khoảng 19–23 neuron cho mỗi tài liệu ngắn.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
 - Người dùng cho biết app đã chạy đúng với Supabase thật (trước đợt nâng cấp này).

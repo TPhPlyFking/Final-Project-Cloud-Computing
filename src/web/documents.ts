@@ -1,8 +1,9 @@
 // Cột "Tài liệu": danh sách, chọn tài liệu để hỏi, xóa.
 import { api } from "./api";
 import { $, el, showError } from "./dom";
+import { createGuide, guideOf } from "./guides";
 import { DocumentSelection } from "./selection";
-import type { DocumentItem } from "./types";
+import type { DocumentItem, Guide } from "./types";
 
 const STATUS_TEXT: Record<DocumentItem["status"], string> = {
   processing: "đang xử lý",
@@ -14,6 +15,17 @@ let documents: DocumentItem[] = [];
 const selected = new DocumentSelection();
 let onDelete: ((doc: DocumentItem) => Promise<void>) | null = null;
 let onOpen: ((doc: DocumentItem) => Promise<void>) | null = null;
+let onSelection = () => {};
+
+/** Gọi mỗi khi danh sách hoặc lựa chọn thay đổi. */
+export function setSelectionHandler(fn: () => void): void {
+  onSelection = fn;
+}
+
+/** Tổng số tài liệu và các tài liệu sẽ dùng để hỏi. */
+export function selectionState(): { total: number; ids: string[] } {
+  return { total: documents.length, ids: selectedDocumentIds() };
+}
 
 export function setOpenHandler(fn: (doc: DocumentItem) => Promise<void>): void {
   onOpen = fn;
@@ -31,6 +43,36 @@ interface Row {
   item: HTMLLIElement;
   checkbox: HTMLInputElement;
   badge: HTMLElement;
+  summarize: HTMLButtonElement;
+}
+
+function summaryText(guide: Guide): string {
+  if (guide.status === "ready" && guide.summary) return guide.summary;
+  return guide.status === "pending" ? "Tóm tắt chưa xong. Bạn vẫn hỏi đáp được." : "Không tạo được tóm tắt cho tài liệu này. Bạn vẫn hỏi đáp được.";
+}
+
+/** Nút "Tóm tắt": mở/đóng phần tóm tắt ngay dưới tên file. Tài liệu cũ chưa có tóm tắt thì tạo ở lần bấm đầu. */
+function createSummary(doc: DocumentItem): { button: HTMLButtonElement; panel: HTMLElement } {
+  const panel = el("p", { className: "doc-summary small", attrs: { id: `summary-${doc.id}`, role: "status" } });
+  panel.hidden = true;
+  const button = el("button", { className: "link small", text: "Tóm tắt", attrs: { type: "button", "aria-label": `Tóm tắt ${doc.title}`, "aria-expanded": "false", "aria-controls": panel.id } });
+  button.addEventListener("click", async () => {
+    panel.hidden = !panel.hidden;
+    button.setAttribute("aria-expanded", String(!panel.hidden));
+    if (panel.hidden) return;
+    const saved = guideOf(doc.id);
+    if (saved && saved.status !== "pending") {
+      panel.textContent = summaryText(saved);
+      return;
+    }
+    panel.textContent = "Đang tạo tóm tắt…";
+    try {
+      panel.textContent = summaryText(await createGuide(doc.id));
+    } catch (err) {
+      panel.textContent = err instanceof Error ? err.message : "Không tạo được tóm tắt.";
+    }
+  });
+  return { button, panel };
 }
 /** Giữ lại hàng cũ khi danh sách cập nhật: không mất con trỏ bàn phím, chỉ hàng mới có hiệu ứng trượt vào. */
 const rows = new Map<string, Row>();
@@ -38,7 +80,10 @@ let loaded = false;
 
 function createRow(doc: DocumentItem): Row {
   const checkbox = el("input", { attrs: { type: "checkbox", "aria-label": `Chọn ${doc.title}` } });
-  checkbox.addEventListener("change", () => selected.set(doc.id, checkbox.checked));
+  checkbox.addEventListener("change", () => {
+    selected.set(doc.id, checkbox.checked);
+    onSelection();
+  });
   const del = el("button", { className: "danger", text: "Xóa", attrs: { type: "button", "aria-label": `Xóa ${doc.title}` } });
   del.addEventListener("click", async () => {
     if (!onDelete || !confirm(`Xóa "${doc.title}"?`)) return;
@@ -52,13 +97,16 @@ function createRow(doc: DocumentItem): Row {
   const open = el("button", { className: "link small", text: "Mở", attrs: { type: "button", "aria-label": `Mở file gốc ${doc.title}` } });
   open.addEventListener("click", () => void onOpen?.(doc));
   const badge = el("span");
+  const { button: summarize, panel } = createSummary(doc);
   const item = el("li", { className: loaded ? "doc-item enter" : "doc-item" }, [
     el("label", {}, [checkbox, el("span", { className: "doc-title", text: doc.title, attrs: { title: doc.title } })]),
     badge,
     open,
+    summarize,
     del,
+    panel,
   ]);
-  return { item, checkbox, badge };
+  return { item, checkbox, badge, summarize };
 }
 
 export function render(): void {
@@ -75,10 +123,12 @@ export function render(): void {
     if (!row) rows.set(doc.id, (row = createRow(doc)));
     row.checkbox.checked = selected.has(doc.id);
     row.checkbox.disabled = doc.status !== "ready";
+    row.summarize.hidden = doc.status !== "ready";
     row.badge.className = `badge ${doc.status}`;
     row.badge.textContent = STATUS_TEXT[doc.status];
     if (list.children[i] !== row.item) list.insertBefore(row.item, list.children[i] ?? null);
   });
+  onSelection();
 }
 
 export async function refreshDocuments(): Promise<void> {

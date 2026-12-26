@@ -5,6 +5,7 @@ import { LIMITS, fileTypeFromName } from "../shared/limits";
 import { api } from "./api";
 import { $, el, showError } from "./dom";
 import { refreshDocuments } from "./documents";
+import { createGuide } from "./guides";
 import { uploadOriginal } from "./storage";
 import type { DocumentItem } from "./types";
 import { UploadQueue, type JobContext, type JobState, type UploadJob } from "./upload-queue";
@@ -55,7 +56,10 @@ async function processFile(file: File, ctx: JobContext): Promise<string | null> 
       await api(`/api/documents/${doc.id}/pages`, { method: "POST", body: { pages: batches[i] } });
     }
     await api(`/api/documents/${doc.id}`, { method: "PATCH", body: { status: "ready" } });
-    if (!ctx.cancelled()) await refreshDocuments();
+    if (ctx.cancelled()) return warning;
+    // Không chờ và không báo lỗi: thiếu tóm tắt thì màn hình chat dùng câu gợi ý chung.
+    void createGuide(doc.id).catch(() => undefined);
+    await refreshDocuments();
     return warning;
   } catch (err) {
     if (!ctx.cancelled()) {

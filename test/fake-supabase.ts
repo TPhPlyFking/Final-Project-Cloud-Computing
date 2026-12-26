@@ -37,6 +37,12 @@ interface Chunk {
   content: string;
   embedding: number[];
 }
+interface Guide {
+  document_id: string;
+  status: string;
+  summary: string | null;
+  questions: string[];
+}
 interface Failure {
   match: string;
   status: number | "network";
@@ -68,6 +74,9 @@ export class FakeSupabase {
   docs: Doc[] = [];
   chunks: Chunk[] = [];
   profiles: Profile[] = [];
+  guides: Guide[] = [];
+  /** false = chưa chạy migration 20261226000002 (document_guides, notes). */
+  hasGuideTables = true;
   /** false = chưa chạy migration profiles: PostgREST trả 404 PGRST205 (đã thấy trên project thật). */
   hasProfilesTable = true;
   /** true = project tắt "Confirm email": đăng ký xong có phiên đăng nhập luôn. */
@@ -260,8 +269,42 @@ export class FakeSupabase {
         const ids = new Set(mine.map((d) => d.id));
         this.docs = this.docs.filter((d) => !ids.has(d.id));
         this.chunks = this.chunks.filter((c) => !ids.has(c.document_id)); // on delete cascade
+        this.guides = this.guides.filter((g) => !ids.has(g.document_id));
         return resp(mine.map((d) => ({ id: d.id })));
       }
+    }
+
+    if (url.pathname === "/rest/v1/document_guides") {
+      if (!this.hasGuideTables) return resp({ code: "PGRST205", message: "Could not find the table 'public.document_guides' in the schema cache" }, 404);
+      const owns = (docId: string) => this.docs.some((d) => d.id === docId && d.owner_id === uid); // RLS
+      const docEq = url.searchParams.get("document_id")?.replace(/^eq\./, "");
+      const mine = this.guides.filter((g) => owns(g.document_id) && (!docEq || g.document_id === docEq));
+      if (req.method === "GET") return resp(mine);
+      if (req.method === "PATCH") {
+        mine.forEach((g) => Object.assign(g, body));
+        return resp(mine);
+      }
+      if (req.method === "POST") {
+        const { document_id } = body as { document_id: string };
+        if (!owns(document_id)) return resp({ code: "42501", message: "new row violates row-level security policy" }, 403);
+        if (this.guides.some((g) => g.document_id === document_id)) {
+          // resolution=ignore-duplicates: hàng đã có thì không chèn và trả mảng rỗng.
+          return req.headers.get("prefer")?.includes("ignore-duplicates") ? resp([], 200) : resp({ code: "23505", message: "duplicate key value" }, 409);
+        }
+        const g: Guide = { document_id, status: "pending", summary: null, questions: [] };
+        this.guides.push(g);
+        return resp([g], 201);
+      }
+    }
+
+    if (url.pathname === "/rest/v1/chunks" && req.method === "GET") {
+      const docEq = url.searchParams.get("document_id")?.replace(/^eq\./, "");
+      const idIn = url.searchParams.get("id")?.match(/^in\.\((.*)\)$/)?.[1]!.split(",").map(Number);
+      const rows = this.chunks
+        .map((c, i) => ({ ...c, id: i + 1 }))
+        .filter((c) => this.docs.some((d) => d.id === c.document_id && d.owner_id === uid) && (!docEq || c.document_id === docEq) && (!idIn || idIn.includes(c.id)))
+        .sort((x, y) => x.page - y.page || x.chunk_index - y.chunk_index);
+      return resp(rows.map((c) => (url.searchParams.get("select") === "id" ? { id: c.id } : { content: c.content })));
     }
 
     if (url.pathname === "/rest/v1/chunks" && req.method === "POST") {

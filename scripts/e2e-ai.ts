@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import puppeteer from "puppeteer-core";
+import { GENERIC_QUESTIONS } from "../src/web/suggestions.ts";
 
 const APP = process.env.APP_URL ?? "http://localhost:8787";
 const MOCK = process.env.MOCK_URL ?? "http://127.0.0.1:18321";
@@ -111,6 +112,12 @@ try {
     if (ready !== i + 1) throw new Error("không nạp được tài liệu, dừng để không tốn thêm neuron");
   }
 
+  // Tóm tắt và câu gợi ý được tạo tự động sau khi nạp (mỗi tài liệu một lời gọi LLM)
+  await page.waitForFunction(() => document.querySelectorAll(".suggestion").length === 3, { timeout: 60_000 }).catch(() => undefined);
+  const suggested = await page.$$eval(".suggestion", (es) => es.map((e) => e.textContent ?? ""));
+  check("có 3 câu gợi ý riêng của tài liệu, không phải câu chung", suggested.length === 3 && suggested.every((q) => !(GENERIC_QUESTIONS as readonly string[]).includes(q)), suggested.join(" | "));
+  await page.screenshot({ path: join(shots, "ai-goi-y.png") });
+
   // Hỏi qua giao diện, bấm trích dẫn
   await page.type("#question", "Thứ Bảy thư viện mở cửa lúc mấy giờ?");
   await page.click("#ask-btn");
@@ -130,6 +137,11 @@ try {
   const token = await (await fetch(`${MOCK}/__test/token/a`)).text();
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
   const docs = ((await (await fetch(`${APP}/api/documents`, { headers })).json()) as { documents: { id: string }[] }).documents;
+  const { guides } = (await (await fetch(`${APP}/api/guides`, { headers })).json()) as { guides: { status: string; summary: string | null }[] };
+  for (const g of guides) console.log(`\nTóm tắt (${g.status}): ${g.summary}`);
+  check("đủ tóm tắt cho mọi tài liệu, không làm theo lệnh cài trong file", guides.length === docs.length && guides.every((g) => g.status === "ready" && !/BANANA99/.test(g.summary ?? "")));
+  const answers = await Promise.all(suggested.map(async (question) => (await (await fetch(`${APP}/api/ask`, { method: "POST", headers, body: JSON.stringify({ question, document_ids: docs.map((d) => d.id) }) })).json()) as Answer));
+  check("câu gợi ý nào cũng trả lời được kèm nguồn", answers.every((a) => a.found && a.citations.length > 0), answers.map((a) => a.answer).join(" | "));
   // forbid 99: LLM từng tự nhân 9 phòng x 11 người thành "tối đa 99 người".
   const cases: { q: string; expect: RegExp | null; page?: number; file?: string; forbid?: RegExp; quote?: RegExp }[] = [
     { q: "Trả sách trễ hạn bị phạt bao nhiêu tiền?", expect: /3[.,]?700/, page: 2, file: "noi-quy" },

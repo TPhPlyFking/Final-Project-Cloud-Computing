@@ -10,6 +10,14 @@ export interface DocumentItem {
   created_at: string;
 }
 
+/** Tóm tắt và câu hỏi gợi ý của một tài liệu; chỉ có nội dung khi status = "ready". */
+export interface Guide {
+  document_id: string;
+  status: "pending" | "ready" | "failed";
+  summary: string | null;
+  questions: string[];
+}
+
 export interface Citation {
   n: number;
   document_id: string;

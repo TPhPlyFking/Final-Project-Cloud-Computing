@@ -5,6 +5,7 @@ import { AppError } from "./errors";
 import { TransientError, withRetry } from "../shared/retry";
 import type { FileType } from "../shared/limits";
 import type { ProfileData } from "../shared/profile";
+import { spreadIndexes, type GuideContent } from "./guide";
 
 export const DB_TIMEOUT_MS = 8000;
 
@@ -36,6 +37,13 @@ export interface MatchRow {
   similarity: number;
 }
 
+export interface GuideRow {
+  document_id: string;
+  status: "pending" | "ready" | "failed";
+  summary: string | null;
+  questions: string[];
+}
+
 export interface SupabaseUser {
   id: string;
   email?: string;
@@ -54,6 +62,9 @@ interface RequestOptions {
 const PROFILE_COLUMNS = "full_name,birth_date,organization,phone";
 // Supabase thật trả 404 PGRST205 khi chưa chạy migration profiles: phần còn lại của app vẫn phải chạy.
 const NO_PROFILE_TABLE = new AppError(503, "PROFILE_UNAVAILABLE", "Chưa dùng được hồ sơ: cơ sở dữ liệu chưa có bảng profiles (cần chạy migration mới).");
+
+const GUIDE_COLUMNS = "document_id,status,summary,questions";
+const NO_GUIDE_TABLE = new AppError(503, "GUIDE_UNAVAILABLE", "Chưa dùng được tóm tắt: cơ sở dữ liệu chưa có bảng document_guides (cần chạy migration mới).");
 
 export class SupabaseClient {
   constructor(
@@ -223,6 +234,58 @@ export class SupabaseClient {
       prefer: "resolution=merge-duplicates,return=minimal",
       retry: true,
     });
+  }
+
+  /** Nội dung của tối đa `count` đoạn rải đều cả tài liệu, theo thứ tự đọc. Lấy id trước để không tải cả tài liệu. */
+  async sampleChunks(documentId: string, count: number): Promise<string[]> {
+    const order = "order=page.asc,chunk_index.asc";
+    const ids = await this.request<{ id: number }[]>(`/rest/v1/chunks?select=id&document_id=eq.${encodeURIComponent(documentId)}&${order}`, { method: "GET", retry: true });
+    if (!ids?.length) return [];
+    const picked = spreadIndexes(ids.length, count).map((i) => ids[i]!.id);
+    const rows = await this.request<{ content: string }[]>(`/rest/v1/chunks?select=content&id=in.(${picked.join(",")})&${order}`, { method: "GET", retry: true });
+    return (rows ?? []).map((r) => r.content);
+  }
+
+  // ----------------------------------------------------- document_guides
+  async listGuides(): Promise<GuideRow[]> {
+    const rows = await this.request<GuideRow[]>(`/rest/v1/document_guides?select=${GUIDE_COLUMNS}`, { method: "GET", retry: true, missing: NO_GUIDE_TABLE });
+    return rows ?? [];
+  }
+
+  async getGuide(documentId: string): Promise<GuideRow | null> {
+    const rows = await this.request<GuideRow[]>(`/rest/v1/document_guides?select=${GUIDE_COLUMNS}&document_id=eq.${encodeURIComponent(documentId)}`, {
+      method: "GET",
+      retry: true,
+      missing: NO_GUIDE_TABLE,
+    });
+    return rows?.[0] ?? null;
+  }
+
+  /**
+   * Giành quyền tạo tóm tắt. true đúng MỘT lần cho mỗi tài liệu: khóa chính là document_id, hàng đã có thì bỏ qua.
+   * Không gửi lại: mất phản hồi mà gửi lại sẽ thấy "đã có", nên coi như lỗi và không gọi LLM.
+   */
+  async claimGuide(documentId: string): Promise<boolean> {
+    const rows = await this.request<GuideRow[]>("/rest/v1/document_guides?on_conflict=document_id&select=document_id", {
+      method: "POST",
+      body: { document_id: documentId },
+      prefer: "resolution=ignore-duplicates,return=representation",
+      retry: false,
+      missing: NO_GUIDE_TABLE,
+    });
+    return (rows?.length ?? 0) > 0;
+  }
+
+  /** content = null: không tạo được. Đặt giá trị cố định nên gửi lại an toàn. */
+  async finishGuide(documentId: string, content: GuideContent | null): Promise<GuideRow | null> {
+    const rows = await this.request<GuideRow[]>(`/rest/v1/document_guides?document_id=eq.${encodeURIComponent(documentId)}&select=${GUIDE_COLUMNS}`, {
+      method: "PATCH",
+      body: content ? { status: "ready", ...content } : { status: "failed" },
+      prefer: "return=representation",
+      retry: true,
+      missing: NO_GUIDE_TABLE,
+    });
+    return rows?.[0] ?? null;
   }
 
   /** RPC chỉ đọc (STABLE) -> được gửi lại. */

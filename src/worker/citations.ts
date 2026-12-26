@@ -32,7 +32,7 @@ const REMINDER =
   'Nhắc lại: chỉ dùng con số có sẵn trong đoạn, không nhân hay cộng; giữ các từ "mỗi", "quá", "ít nhất", "tối đa". Chỉ viết câu trả lời cuối cùng kèm nhãn nguồn.';
 
 /** Không cho nội dung tài liệu tự đóng/mở thẻ phân cách. */
-function sanitizeForPrompt(text: string): string {
+export function sanitizeForPrompt(text: string): string {
   return text.replace(/<\/?\s*tai_lieu\s*>/gi, " ");
 }
 

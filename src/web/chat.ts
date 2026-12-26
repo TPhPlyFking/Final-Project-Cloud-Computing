@@ -50,7 +50,8 @@ export function resetChat(): void {
   renderSources([]);
 }
 
-export function setupChat(switchToSources: () => void): void {
+/** Trả về hàm hỏi một câu có sẵn (nút gợi ý); câu trước chưa xong thì bỏ qua. Không đụng tới chữ đang gõ trong ô. */
+export function setupChat(switchToSources: () => void): (question: string) => void {
   const form = $as("ask-form", HTMLFormElement);
   const input = $as("question", HTMLTextAreaElement);
   const button = $as("ask-btn", HTMLButtonElement);
@@ -67,10 +68,19 @@ export function setupChat(switchToSources: () => void): void {
     }
   });
 
-  form.addEventListener("submit", async (e) => {
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
     const question = input.value.trim();
-    if (!question) return;
+    if (!question || button.disabled) return;
+    if (selectedDocumentIds().length > 0) {
+      input.value = "";
+      updateCount();
+    }
+    void ask(question);
+  });
+
+  async function ask(question: string): Promise<void> {
+    if (button.disabled) return;
     const messages = $("messages");
     renderSources([]); // câu hỏi mới: bỏ nguồn của câu trước, kể cả khi câu này bị lỗi
     const ids = selectedDocumentIds();
@@ -86,8 +96,6 @@ export function setupChat(switchToSources: () => void): void {
     messages.append(pending);
     announce(`${WAITING}…`);
     scrollToBottom();
-    input.value = "";
-    updateCount();
     button.disabled = true;
     try {
       const res = await api<AskResponse>("/api/ask", { method: "POST", body: { question, document_ids: ids } });
@@ -115,5 +123,6 @@ export function setupChat(switchToSources: () => void): void {
       button.disabled = false;
       scrollToBottom();
     }
-  });
+  }
+  return (question) => void ask(question);
 }

@@ -90,8 +90,11 @@ await runSections({
     check("form đăng ký được xóa sạch", (await value(page, "#su-password")) === "" && (await value(page, "#su-name")) === "");
   },
   "Trang Hồ sơ": async () => {
-    await page.click("#profile-btn");
-    await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#pf-name")?.value === "Trần Thị Mẫu", { timeout: 5000 });
+    check("đang tải hồ sơ thì chưa cho gõ (tải xong sẽ điền đè)", await page.$eval("#profile-btn", (e) => {
+      (e as HTMLButtonElement).click();
+      return document.querySelector<HTMLFormElement>("#profile-form")!.inert;
+    }));
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#pf-name")?.value === "Trần Thị Mẫu" && !document.querySelector<HTMLFormElement>("#profile-form")!.inert, { timeout: 5000 });
     check("hiện đúng thông tin đã đăng ký", (await value(page, "#pf-birth")) === "2005-03-14" && (await value(page, "#pf-phone")) === "0901234567" && (await text(page, "#pf-email")) === "mau@example.com");
     check("đã đồng ý thì không hỏi lại", !(await visible(page, "#pf-consent-row")));
     await page.screenshot({ path: join(shots, "profile.png") });

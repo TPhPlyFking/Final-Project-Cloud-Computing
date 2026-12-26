@@ -1,6 +1,7 @@
-// E2E các tính năng kiểu NotebookLM: xem file trong app. Cần `npm run mock:supabase` và `npm run dev:mock`.
+// E2E các tính năng kiểu NotebookLM: xem file trong app, tóm tắt và câu hỏi gợi ý. Cần `npm run mock:supabase` và `npm run dev:mock`.
 import { join } from "node:path";
 import type { Page } from "puppeteer-core";
+import { GENERIC_QUESTIONS } from "../src/web/suggestions.ts";
 import { MOCK, check, finish, launch, login, openPage, runSections, shots, text, visible } from "./e2e-lib.ts";
 
 const RULES = "NỘI QUY PHÒNG HỌC NHÓM\n\nPhòng học nhóm mở cửa từ 7 giờ đến 21 giờ.\n<img src=x onerror=\"window.__xss=1\"> đặt chỗ trước ít nhất 1 ngày.";
@@ -17,12 +18,20 @@ async function seed(title: string, type: "txt" | "md" | "pdf", body: string | Ui
   }
   return doc!.id;
 }
+/** Lưu sẵn tóm tắt cho một tài liệu, như Worker đã tạo từ trước. */
+async function seedGuide(id: string, summary: string, questions: string[]): Promise<void> {
+  await fetch(`${MOCK}/rest/v1/document_guides`, { method: "POST", headers, body: JSON.stringify({ document_id: id }) });
+  await fetch(`${MOCK}/rest/v1/document_guides?document_id=eq.${id}`, { method: "PATCH", headers, body: JSON.stringify({ status: "ready", summary, questions }) });
+}
 const row = (title: string) => `.doc-item:has([title="${title}"])`;
 const openDoc = (p: Page, title: string) => p.click(`${row(title)} button.link`);
 const viewerSettled = (p: Page) => p.waitForFunction(() => document.querySelector<HTMLDialogElement>("#viewer")?.open && !document.querySelector("#viewer-body")!.textContent!.startsWith("Đang mở"), { timeout: 5000 });
 
 await fetch(`${MOCK}/__test/reset`, { method: "POST" });
-await seed("noi-quy.txt", "txt", RULES);
+const rulesId = await seed("noi-quy.txt", "txt", RULES);
+const SUMMARY = "Nội quy phòng học nhóm: giờ mở cửa và cách đặt chỗ. <b>Đặt trước ít nhất 1 ngày.</b>";
+await seedGuide(rulesId, SUMMARY, ["Phòng học nhóm mở cửa mấy giờ?", "Phải đặt chỗ trước bao lâu?", "Phòng học nhóm ở đâu?"]);
+await fetch(`${MOCK}/rest/v1/profiles`, { method: "POST", headers, body: JSON.stringify({ full_name: "Trần Phát", birth_date: "2005-01-02", organization: "HCMUTE", phone: null }) });
 await seed("bai-hoc.md", "md", utf16("# Điện toán đám mây"));
 await seed("cu.txt", "txt", new Uint8Array([0x41, 0xd0, 0x69, 0xea, 0x6e]));
 await seed("mat-file.txt", "txt", null);
@@ -84,6 +93,48 @@ await runSections({
     await page.screenshot({ path: join(shots, "viewer-390.png") });
     await page.click("#viewer-close");
     await page.setViewport({ width: 1440, height: 900 });
+  },
+  "Màn hình trống: lời chào, tóm tắt, câu hỏi gợi ý": async () => {
+    const suggestions = () => page.$$eval(".suggestion", (es) => es.map((e) => e.textContent));
+    const tick = (title: string) => page.click(`${row(title)} input`);
+    check("chào theo tên trong hồ sơ", (await text(page, "#chat-greeting")) === "Chào Trần Phát");
+    check("chọn nhiều tài liệu: câu của tài liệu đứng đầu, đủ 3 câu", (await suggestions()).length === 3 && (await suggestions())[0] === "Phòng học nhóm mở cửa mấy giờ?", (await suggestions()).join(" | "));
+    check("cột Nguồn có hình và câu hướng dẫn", (await visible(page, "#sources-empty svg")) && (await text(page, "#sources-empty")).includes("[1]"));
+    for (const title of ["bai-hoc.md", "cu.txt", "mat-file.txt", "slide.pdf"]) await tick(title);
+    check("chỉ chọn một tài liệu: hiện tóm tắt của nó, thẻ HTML chỉ là chữ", (await text(page, "#chat-hint")) === SUMMARY && (await page.$$("#chat-hint *")).length === 0);
+    await page.screenshot({ path: join(shots, "trong-1440.png") });
+    await tick("noi-quy.txt");
+    check("không chọn tài liệu nào: hướng dẫn chọn, không có nút gợi ý", (await suggestions()).length === 0 && (await text(page, "#chat-hint")).startsWith("Chọn ít nhất"));
+    await tick("bai-hoc.md");
+    check("tài liệu chưa có tóm tắt: dùng 3 câu chung", (await suggestions()).join() === GENERIC_QUESTIONS.join());
+
+    await page.click(`${row("noi-quy.txt")} button[aria-controls]`);
+    check("nút Tóm tắt mở phần tóm tắt dưới tên file", (await text(page, `${row("noi-quy.txt")} .doc-summary`)) === SUMMARY && (await visible(page, `${row("noi-quy.txt")} .doc-summary`)));
+    await page.click(`${row("noi-quy.txt")} button[aria-controls]`);
+    check("bấm lần nữa thì đóng", !(await visible(page, `${row("noi-quy.txt")} .doc-summary`)));
+    await page.click(`${row("bai-hoc.md")} button[aria-controls]`);
+    await page.waitForFunction((sel) => document.querySelector(sel)!.textContent!.includes("Dịch vụ AI đang lỗi"), { timeout: 5000 }, `${row("bai-hoc.md")} .doc-summary`).catch(() => undefined);
+    check("AI không chạy: báo ngay tại chỗ, gợi ý chung vẫn dùng được", (await text(page, `${row("bai-hoc.md")} .doc-summary`)).includes("Dịch vụ AI đang lỗi") && (await suggestions()).length === 3);
+
+    await page.setViewport({ width: 390, height: 844 });
+    await page.click('.tabs button[data-tab="chat"]');
+    const small = await page.$$eval(".suggestion", (es) => es.filter((e) => e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().right > 390).length);
+    check("390: nút gợi ý cao ít nhất 44px, không tràn", small === 0 && (await visible(page, "#question")));
+    await page.screenshot({ path: join(shots, "trong-390.png") });
+    await page.setViewport({ width: 1440, height: 900 });
+
+    await page.type("#question", "đang gõ dở");
+    await page.click(".suggestion");
+    await page.waitForSelector(".msg.user", { timeout: 3000 });
+    check("bấm gợi ý là hỏi luôn, chữ đang gõ còn nguyên", (await text(page, ".msg.user")) === GENERIC_QUESTIONS[0] && (await page.$eval("#question", (e) => (e as HTMLTextAreaElement).value)) === "đang gõ dở");
+    check("có hội thoại thì màn hình trống biến mất", !(await visible(page, ".chat-empty")));
+  },
+  "Chưa chạy migration mới": async () => {
+    await fetch(`${MOCK}/__test/options?guideTables=false`, { method: "POST" });
+    await page.reload({ waitUntil: "networkidle0" });
+    await page.waitForSelector(".suggestion", { timeout: 5000 });
+    check("vẫn có 3 câu chung, không có thanh báo lỗi", (await page.$$(".suggestion")).length === 3 && !(await visible(page, "#global-error")));
+    await fetch(`${MOCK}/__test/options?guideTables=true`, { method: "POST" });
   },
   "Lỗi JavaScript": async () => check("không có lỗi JavaScript", errors.length === 0, errors.join(" | ").slice(0, 300)),
 });

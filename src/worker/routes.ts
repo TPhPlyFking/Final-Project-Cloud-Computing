@@ -1,10 +1,11 @@
 import { CHUNK_INDEX_STRIDE, LIMITS } from "../shared/limits";
-import { embedTexts, generateText } from "./ai";
+import { embedTexts, generateText, requireAi } from "./ai";
 import { chunkText } from "./chunk";
 import { NOT_FOUND_ANSWER, buildCiteAgainMessages, buildMessages, cleanCitations, isNotFoundAnswer, toCitations } from "./citations";
 import type { ChunkInsert } from "./db";
 import { acceptRestored, buildRestoreMessages, hasNoDiacritics } from "./diacritics";
 import { authenticate, extractBearer, type AuthContext } from "./auth";
+import { GUIDE_CHUNKS, buildGuideMessages, parseGuide } from "./guide";
 import { readConfig, readModelConfig, type AppConfig, type AppEnv } from "./config";
 import { AppError, badRequest, json } from "./errors";
 import { assertUuid, parseAsk, parseCreateDocument, parsePagesBatch, parseProfileInput, parseStatus, readJson } from "./validate";
@@ -135,6 +136,28 @@ add("DELETE", "/api/documents/:id", async (ctx) => {
   const id = assertUuid(ctx.params.id, "Mã tài liệu");
   if (!(await db.deleteDocument(id))) throw new AppError(404, "NOT_FOUND", "Không tìm thấy tài liệu.");
   return json({ id, deleted: true });
+});
+
+add("GET", "/api/guides", async (ctx) => {
+  const { db } = await authed(ctx);
+  return json({ guides: await db.listGuides() });
+});
+
+/**
+ * Tóm tắt và 3 câu hỏi gợi ý. Mỗi tài liệu gọi LLM đúng MỘT lần: chèn được hàng 'pending' rồi mới gọi.
+ * Lỗi AI thì lưu 'failed' và vẫn trả 200: giao diện dùng câu gợi ý chung, việc hỏi đáp không bị ảnh hưởng.
+ */
+add("POST", "/api/documents/:id/guide", async (ctx) => {
+  const { db, config } = await authed(ctx);
+  const id = assertUuid(ctx.params.id, "Mã tài liệu");
+  requireAi(ctx.env.AI); // chưa cấu hình AI: báo ngay, không dùng mất lượt duy nhất
+  const doc = await db.getDocument(id);
+  if (!doc) throw new AppError(404, "NOT_FOUND", "Không tìm thấy tài liệu.");
+  if (doc.status !== "ready") throw new AppError(409, "NOT_READY", "Tài liệu chưa sẵn sàng.");
+  const chunks = await db.sampleChunks(id, GUIDE_CHUNKS);
+  if (!(await db.claimGuide(id))) return json({ guide: await db.getGuide(id) });
+  const raw = chunks.length ? await generateText(ctx.env.AI, config.llmModel, buildGuideMessages(doc.title, chunks), config.llmMaxTokens).catch(() => "") : "";
+  return json({ guide: await db.finishGuide(id, parseGuide(raw)) });
 });
 
 /**

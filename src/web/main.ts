@@ -2,7 +2,9 @@ import { ApiError, api, fetchConfig, type PublicConfig } from "./api";
 import { disableAccountForms, resetAccountForms, setupAccountForms } from "./account";
 import { initSupabase } from "./auth";
 import { $, $as, showError } from "./dom";
-import { clearDocuments, refreshDocuments, setDeleteHandler, setOpenHandler } from "./documents";
+import { clearDocuments, refreshDocuments, setDeleteHandler, setOpenHandler, setSelectionHandler } from "./documents";
+import { loadGuides, onGuidesChange, resetGuides } from "./guides";
+import { renderChatEmpty, setGreetingName, setupChatEmpty } from "./chat-empty";
 import { openOriginal, removeOriginal } from "./storage";
 import { closeViewer, openViewer, setupViewer } from "./viewer";
 import { resetUploads, uploadFiles } from "./upload";
@@ -98,11 +100,14 @@ async function start(): Promise<void> {
   setupDocuments();
   setupViewer();
   setupPasswordReveal();
-  setupProfile();
+  setupProfile(setGreetingName);
   setupProfileNavigation();
-  setupChat(() => {
+  const ask = setupChat(() => {
     if (window.matchMedia("(max-width: 760px)").matches) switchTab("sources");
   });
+  setupChatEmpty(ask);
+  setSelectionHandler(renderChatEmpty);
+  onGuidesChange(renderChatEmpty);
   try {
     config = await fetchConfig();
   } catch {
@@ -132,11 +137,13 @@ async function start(): Promise<void> {
     resetChat();
     resetUploads();
     closeViewer();
+    resetGuides();
     clearDocuments();
     // setTimeout: không gọi API Supabase ngay trong callback của onAuthStateChange.
     if (user) {
       setTimeout(() => {
         void refreshDocuments();
+        void loadGuides();
         void checkProfile();
       }, 0);
     }

@@ -30,7 +30,7 @@
 /* Chiều cao cố định: từng cột tự cuộn, ô nhập câu hỏi luôn nằm trong màn hình. */
 body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 [hidden] { display: none !important; }
-h1, h2, p { margin: 0; }
+h1, h2, h3, p { margin: 0; }
 h1 { font-size: 1.9rem; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
 h2 { font-size: 1.05rem; line-height: 1.3; }
 .muted { color: var(--muted); }
@@ -90,6 +90,7 @@ form { display: grid; gap: .8rem; }
 @media (prefers-reduced-motion: reduce) { #snow-btn { display: none; } }
 /* Rơi SAU nội dung: hạt tuyết nằm trên chữ trông giống dấu tiếng Việt. Thẻ, tin nhắn, ô nhập che tuyết. */
 .snow { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+:root[data-theme="dark"] :is(.col h2, .chat-empty h3, .chat-empty p, .side-empty p, #docs-empty, #question-count) { background: var(--bg); }
 :root[data-theme="dark"] #col-chat { background: none; }
 :root[data-theme="dark"] .msg.bot:not(.error) { background: var(--panel); }
 .theme { display: flex; flex: none; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -149,6 +150,7 @@ form { display: grid; gap: .8rem; }
 .doc-item { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .3rem; }
 .doc-item label { display: flex; align-items: center; gap: .6rem; flex: 1 1 100%; min-width: 0; min-height: 1.8rem; cursor: pointer; }
 .doc-item .badge { margin-right: auto; }
+.doc-summary { flex: 1 1 100%; padding-top: .4rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .doc-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 99px; background: var(--subtle); color: var(--muted); white-space: nowrap; }
 .badge.ready { background: var(--ok-bg); color: var(--ok); }
@@ -165,7 +167,20 @@ progress:indeterminate::-moz-progress-bar { width: 0; }
 
 .messages { flex: 1; display: flex; flex-direction: column; gap: .8rem; overflow: auto; }
 .messages:empty { display: none; }
-.chat-empty { flex: 1; display: grid; place-content: center; text-align: center; color: var(--muted); }
+.chat-empty { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: .7rem; padding: .5rem 0; text-align: center; }
+/* margin auto thay cho justify-content: nội dung cao hơn khung thì vẫn cuộn được tới đầu. */
+.chat-empty > :first-child { margin-top: auto; }
+.chat-empty > :last-child { margin-bottom: auto; }
+.chat-empty h3 { font-size: 1.35rem; line-height: 1.3; overflow-wrap: anywhere; }
+.chat-empty p { max-width: 34rem; }
+.empty-art { flex: none; width: 9rem; height: auto; fill: none; stroke-linecap: round; }
+.empty-art .d-paper { stroke-width: 1.5; }
+.empty-art .d-line, .empty-art .d-ink { stroke-width: 4; }
+.side-empty { display: grid; justify-items: center; gap: .8rem; padding: 1.5rem .5rem; text-align: center; }
+.side-empty .empty-art { width: 7rem; }
+.suggestions { list-style: none; width: 100%; max-width: 34rem; margin: .3rem 0 0; padding: 0; display: grid; gap: .5rem; }
+button.suggestion { width: 100%; min-height: 2.75rem; background: var(--panel); color: var(--accent); border: 1px solid var(--line); font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+@media (hover: hover) { button.suggestion:hover:not(:disabled) { background: var(--subtle); color: var(--accent); } }
 .messages:not(:empty) ~ .chat-empty { display: none; }
 .msg { padding: .7rem .95rem; border-radius: var(--radius); max-width: min(95%, 44rem); white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); }

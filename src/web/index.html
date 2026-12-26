@@ -219,7 +219,19 @@
         <h2>Hỏi đáp</h2>
         <div id="messages" class="messages"></div>
         <p id="chat-live" class="sr-only" role="status"></p>
-        <p class="chat-empty">Chọn tài liệu, rồi đặt câu hỏi ở ô bên dưới.</p>
+        <div class="chat-empty">
+          <svg class="empty-art" viewBox="0 0 180 120" aria-hidden="true">
+            <rect class="d-paper" x="14" y="12" width="82" height="100" rx="8" />
+            <path class="d-line" d="M28 32h40M28 48h54M28 80h54M28 96h32" />
+            <rect class="d-mark" x="24" y="56" width="62" height="16" rx="3" />
+            <path class="d-ink" d="M30 64h48" />
+            <path class="d-bubble" d="M110 30h48a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10h-26l-14 13V76h-8a10 10 0 0 1-10-10V40a10 10 0 0 1 10-10z" />
+            <path class="d-bubble-ink" d="M116 46h36M116 60h22" />
+          </svg>
+          <h3 id="chat-greeting">Chào bạn</h3>
+          <p id="chat-hint" class="muted"></p>
+          <ul id="suggestions" class="suggestions" aria-label="Câu hỏi gợi ý"></ul>
+        </div>
         <form id="ask-form" class="ask">
           <textarea id="question" rows="2" placeholder="Đặt câu hỏi về các tài liệu đã chọn…" required></textarea>
           <div class="row">
@@ -231,7 +243,16 @@
 
       <section id="col-sources" class="col" aria-label="Nguồn">
         <h2>Nguồn</h2>
-        <p id="sources-empty" class="muted">Nguồn trích dẫn của câu trả lời sẽ hiện ở đây.</p>
+        <div id="sources-empty" class="side-empty">
+          <svg class="empty-art" viewBox="0 0 120 100" aria-hidden="true">
+            <rect class="d-paper" x="30" y="6" width="82" height="64" rx="8" />
+            <rect class="d-paper" x="8" y="26" width="86" height="68" rx="8" />
+            <path class="d-line" d="M22 44h34M22 80h44" />
+            <rect class="d-mark" x="18" y="54" width="66" height="16" rx="3" />
+            <path class="d-ink" d="M24 62h50" />
+          </svg>
+          <p class="muted">Đoạn trích làm nguồn sẽ hiện ở đây; bấm số [1] trong câu trả lời để xem đúng đoạn.</p>
+        </div>
         <ol id="source-list" class="source-list"></ol>
       </section>
     </main>

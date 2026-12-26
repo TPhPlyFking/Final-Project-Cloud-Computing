@@ -10,7 +10,7 @@ export const LLM_TIMEOUT_MS = 30_000;
 
 const AI_DOWN = "Dịch vụ AI đang lỗi hoặc đã hết hạn mức miễn phí hôm nay. Tài liệu đã tải vẫn xem và xóa được; vui lòng thử lại sau.";
 
-function requireAi(ai: AiBinding | undefined): AiBinding {
+export function requireAi(ai: AiBinding | undefined): AiBinding {
   if (!ai) throw new AppError(503, "AI_UNAVAILABLE", AI_DOWN);
   return ai;
 }
