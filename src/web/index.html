@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Mini Notebook</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -17,7 +18,7 @@
       <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></symbol>
     </svg>
     <header class="topbar">
-      <strong class="brand">Mini <span>Notebook</span></strong>
+      <strong class="brand"><img src="/logo.svg" alt="" width="32" height="32" /><span class="brand-name">Mini Notebook</span></strong>
       <span id="user-email" class="muted"></span>
       <div class="theme" role="radiogroup" aria-label="Màu giao diện">
         <label title="Sáng"><input type="radio" name="theme" value="light" /><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span class="sr-only">Sáng</span></label>
@@ -40,15 +41,26 @@
       <section class="auth-intro">
         <h1>Hỏi đáp trên tài liệu của bạn</h1>
         <p class="muted">Tải PDF, TXT hoặc MD lên, đặt câu hỏi, nhận câu trả lời kèm trích dẫn đúng file, đúng trang.</p>
-        <!-- Ví dụ minh họa, lấy từ tài liệu mẫu trong eval/ -->
-        <div class="example" aria-hidden="true">
-          <div class="ex-msg user">Phòng máy Hải Âu có bao nhiêu máy tính để bàn?</div>
-          <div class="ex-msg bot">Phòng máy Hải Âu có 46 máy tính để bàn <span class="ex-cite">[1]</span>.</div>
-          <div class="ex-source">
-            <div class="ex-head">[1] quy-che-phong-may.pdf · trang 1</div>
-            <div class="source-mark"><p class="source-text">Phòng máy Hải Âu nằm ở tầng 4, nhà C7, có 46 máy tính để bàn và 2 máy in dùng chung.</p></div>
-          </div>
-        </div>
+        <svg class="decor" viewBox="0 0 420 260" aria-hidden="true" focusable="false">
+          <g class="d-float d1">
+            <rect class="d-paper" x="34" y="56" width="128" height="164" rx="10" transform="rotate(-9 98 138)"/>
+            <path class="d-line" d="M62 98l74-11M65 118l74-12M68 138l52-8"/>
+          </g>
+          <g class="d-float d2">
+            <rect class="d-paper" x="132" y="34" width="150" height="190" rx="10"/>
+            <path class="d-line" d="M154 70h106M154 92h90M154 160h106M154 182h70"/>
+            <rect class="d-mark" x="148" y="108" width="118" height="34" rx="6"/>
+            <path class="d-ink" d="M158 119h96M158 131h64"/>
+          </g>
+          <g class="d-float d3">
+            <path class="d-bubble" d="M258 126h112a14 14 0 0 1 14 14v40a14 14 0 0 1-14 14h-70l-24 20 4-20h-22a14 14 0 0 1-14-14v-40a14 14 0 0 1 14-14z"/>
+            <path class="d-bubble-ink" d="M266 150h94M266 170h58"/>
+            <rect class="d-mark" x="338" y="162" width="28" height="18" rx="5"/>
+          </g>
+          <path class="d-spark s1" d="M330 46l6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/>
+          <path class="d-spark s2" d="M44 26l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+          <path class="d-spark s3" d="M392 92l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+        </svg>
       </section>
 
       <section id="login-screen" class="auth-panel" aria-labelledby="login-title">

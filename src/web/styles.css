@@ -79,8 +79,8 @@ form { display: grid; gap: .8rem; }
 
 /* ---------------------------------------------------------------- Thanh đầu, thông báo */
 .topbar { display: flex; gap: .75rem; align-items: center; min-height: 3.75rem; padding: .4rem 1.25rem; border-bottom: 1px solid var(--line); background: var(--panel); }
-.brand { margin-right: auto; font-size: 1.1rem; white-space: nowrap; }
-.brand span { box-shadow: inset 0 -.5em var(--mark); }
+.brand { display: flex; align-items: center; gap: .6rem; margin-right: auto; font-size: 1.1rem; white-space: nowrap; }
+.brand img { flex: none; }
 #user-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; flex: none; }
 .theme { display: flex; flex: none; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -98,7 +98,20 @@ form { display: grid; gap: .8rem; }
 .auth-intro { display: grid; gap: .7rem; align-content: start; }
 .auth-panel { display: grid; gap: 1rem; padding: 1.5rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .auth-panel h2 { font-size: 1.35rem; }
-.example { display: none; }
+/* Hình minh họa (design-kit/decor.svg), tô bằng biến màu của app. */
+.decor { width: 100%; max-width: 26rem; height: auto; margin-top: 1rem; fill: none; stroke-linecap: round; }
+.d-paper { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
+.d-line { stroke: var(--field-line); stroke-width: 6; opacity: .45; }
+.d-mark { fill: var(--mark); }
+.d-ink { stroke: var(--mark-ink); stroke-width: 5; }
+.d-bubble { fill: var(--accent); }
+.d-bubble-ink { stroke: var(--accent-ink); stroke-width: 6; }
+.d-spark { fill: var(--accent); transform-box: fill-box; transform-origin: center; animation: d-twinkle 3s ease-in-out infinite; }
+.s2 { animation-delay: 1s; }
+.s3 { animation-delay: 2s; }
+.d-float { animation: d-float 6s ease-in-out infinite; }
+.d2 { animation-delay: -2s; }
+.d3 { animation-delay: -4s; }
 .page { max-width: 44rem; margin: 0 auto; display: grid; gap: .8rem; align-content: start; justify-items: start; }
 .page form { width: 100%; margin-top: .6rem; padding: 1.5rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .page h1:focus { outline: none; }
@@ -107,7 +120,6 @@ form { display: grid; gap: .8rem; }
 @media (min-width: 1000px) {
   .auth { grid-template-columns: minmax(0, 27rem) minmax(0, 36rem); gap: 4.5rem; padding-top: 4rem; }
   .auth h1 { font-size: 2.5rem; }
-  .example { display: grid; gap: .7rem; margin-top: 1.6rem; }
 }
 
 /* ---------------------------------------------------------------- Ứng dụng: 3 cột */
@@ -124,7 +136,7 @@ form { display: grid; gap: .8rem; }
 
 .doc-list, .source-list, .upload-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 .upload-list:empty { display: none; }
-.doc-item, .upload-item, .source, .ex-source { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .75rem; }
+.doc-item, .upload-item, .source { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .75rem; }
 .doc-item { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .3rem; }
 .doc-item label { display: flex; align-items: center; gap: .6rem; flex: 1 1 100%; min-width: 0; min-height: 1.8rem; cursor: pointer; }
 .doc-item .badge { margin-right: auto; }
@@ -146,28 +158,24 @@ progress:indeterminate::-moz-progress-bar { width: 0; }
 .messages:empty { display: none; }
 .chat-empty { flex: 1; display: grid; place-content: center; text-align: center; color: var(--muted); }
 .messages:not(:empty) ~ .chat-empty { display: none; }
-/* ex-*: ví dụ minh họa ở màn hình đăng nhập, cùng kiểu nhưng tách tên để không lẫn với hội thoại thật. */
-.msg, .ex-msg { padding: .7rem .95rem; border-radius: var(--radius); max-width: min(95%, 44rem); white-space: pre-wrap; overflow-wrap: anywhere; }
-.ex-msg { width: fit-content; }
-.ex-msg.user { justify-self: end; }
-.msg.user, .ex-msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); }
-.ex-msg.bot { background: var(--panel); border: 1px solid var(--line); }
+.msg { padding: .7rem .95rem; border-radius: var(--radius); max-width: min(95%, 44rem); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); }
 .msg.bot { align-self: flex-start; background: var(--bg); border: 1px solid var(--line); }
 .msg.error { background: var(--error-bg); color: var(--error); }
-button.cite, .ex-cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; border-radius: 4px; background: var(--mark); color: var(--mark-ink); font-size: .85em; font-weight: 700; }
+button.cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; border-radius: 4px; background: var(--mark); color: var(--mark-ink); font-size: .85em; font-weight: 700; }
 @media (hover: hover) { button.cite:hover:not(:disabled) { background: var(--mark-ink); color: var(--mark); } }
 .ask { gap: .5rem; }
 .ask textarea { resize: none; }
 .row { display: flex; gap: .5rem; align-items: center; justify-content: space-between; }
 
-.source, .ex-source { display: grid; gap: .4rem; }
+.source { display: grid; gap: .4rem; }
 .source.highlight { border-color: var(--mark-ink); }
-.source-head, .ex-head { font-weight: 600; font-size: .925rem; overflow-wrap: anywhere; }
+.source-head { font-weight: 600; font-size: .925rem; overflow-wrap: anywhere; }
 .source-mark { position: relative; border-radius: 4px; overflow: hidden; }
 .source-mark::before { content: ""; position: absolute; inset: 0; background: var(--mark); transform: scaleX(0); transform-origin: left; }
 .source-text { position: relative; padding: .3rem .4rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .925rem; max-height: 16rem; overflow: auto; }
-:is(.source.highlight, .ex-source) .source-mark::before { transform: scaleX(1); }
-:is(.source.highlight, .ex-source) .source-text { color: var(--mark-ink); }
+.source.highlight .source-mark::before { transform: scaleX(1); }
+.source.highlight .source-text { color: var(--mark-ink); }
 
 /* Khung xem file: áp sát mép phải, cao hết màn hình. */
 .viewer { width: min(46rem, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--panel); color: var(--text); }
@@ -183,10 +191,12 @@ button.cite, .ex-cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; borde
 .drop-frame strong { font-size: 1.9rem; color: var(--accent); }
 
 /* ---------------------------------------------------------------- Chuyển động */
-/* Chỉ transform và opacity, 150–300 ms (test/motion-css.test.ts canh). Ba chấm chờ là vòng lặp duy nhất. */
+/* Chỉ transform và opacity, 150–300 ms (test/motion-css.test.ts canh). Vòng lặp chỉ có ba chấm chờ và hình ở trang đăng nhập. */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-14px); } }
 @keyframes slide-panel { from { opacity: 0; transform: translateX(40px); } }
+@keyframes d-float { 50% { transform: translateY(-7px); } }
+@keyframes d-twinkle { 50% { transform: scale(.6); opacity: .5; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes settle { from { transform: scale(.98); } }
 @keyframes sweep { from { transform: scaleX(0); } }
@@ -210,6 +220,8 @@ button.cite, .ex-cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; borde
 
 /* ---------------------------------------------------------------- Màn hình hẹp: 1 cột + thanh tab, đích chạm 44px */
 @media (max-width: 900px) { #user-email { display: none; } }
+/* Điện thoại, đã đăng nhập: thanh đầu có thêm nút nên chỉ giữ biểu tượng. */
+@media (max-width: 480px) { .topbar:has(#logout-btn:not([hidden])) .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 760px) {
   .topbar { gap: .25rem; padding-inline: .9rem; }
   .topbar button { width: 2.75rem; min-height: 2.75rem; padding: 0; justify-content: center; }
@@ -217,6 +229,7 @@ button.cite, .ex-cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; borde
   .theme label { width: 2.4rem; height: 2.5rem; }
   .auth, .page { padding: 1.25rem .9rem 2rem; }
   .auth h1 { font-size: 1.6rem; }
+  .decor { max-width: 11rem; margin: 0 auto; }
   .auth-panel, .page form { padding: 1.1rem; }
   .auth-panel form > button, .page form > button { justify-self: stretch; min-height: 2.9rem; }
   button.link, button.danger { min-height: 2.75rem; min-width: 2.75rem; }

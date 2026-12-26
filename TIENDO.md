@@ -201,6 +201,13 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Bước "Mở" trong `e2e-browser.ts` chuyển sang dùng PDF vì TXT không còn mở tab mới (đổi theo yêu cầu).
 - Đã chạy thật: check 208 test; E2E 39 + 23 + 31 + 35 + 12 với Supabase giả. Chưa thử với file trong Supabase thật.
 
+### Đợt Giáng Sinh, giai đoạn 2: logo và trang đăng nhập
+
+- `design-kit/logo.svg` thành `src/web/public/logo.svg`, dùng cho thanh đầu và favicon. `decor.svg` đặt thẳng trong `index.html` để tô bằng biến màu của app; class nằm trong `styles.css`. Bỏ ô ví dụ "Phòng máy Hải Âu" và mọi lớp `ex-*`.
+- Hình có vòng lặp 3–6 giây theo design-kit, nên `test/motion-css.test.ts` thêm hai hiệu ứng này vào danh sách miễn 150–300 ms; vẫn chỉ đổi transform/opacity và tắt khi máy giảm chuyển động.
+- Điện thoại: hình thu nhỏ để ô Email vẫn nằm trong màn hình đầu; khi đã đăng nhập thanh đầu chỉ giữ biểu tượng.
+- Đã chạy thật: check 208 test; E2E 39 + 23 + 31 + 38 + 12; đã xem ảnh 1440 sáng, 390 tối.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
 - Người dùng cho biết app đã chạy đúng với Supabase thật (trước đợt nâng cấp này).

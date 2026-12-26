@@ -20,8 +20,8 @@ describe("chuyển động trong CSS", () => {
     expect(values.length).toBeGreaterThan(1);
     for (const v of values) expect(v).toMatch(/^(transform|opacity) var\(--(fast|slow)\)/);
   });
-  it("thời lượng 150–300 ms, trừ vòng lặp ba chấm chờ", () => {
-    const times = [...css.matchAll(/animation(?:-duration)?: ([^;]+);/g)].map((m) => m[1]!).filter((v) => !/^(none|dot )/.test(v));
+  it("thời lượng 150–300 ms, trừ vòng lặp ba chấm chờ và hình trang đăng nhập (design-kit)", () => {
+    const times = [...css.matchAll(/animation(?:-duration)?: ([^;]+);/g)].map((m) => m[1]!).filter((v) => !/^(none|dot |d-float |d-twinkle )/.test(v));
     expect(times.length).toBeGreaterThan(5);
     for (const v of times) {
       const ms = Number(/(\d+)ms/.exec(v)?.[1] ?? vars[/var\(--(fast|slow)\)/.exec(v)?.[1] ?? ""]);

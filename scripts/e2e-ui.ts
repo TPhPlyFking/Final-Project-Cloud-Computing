@@ -208,10 +208,18 @@ await runSections({
     check("nội dung vẫn hiện đủ", (await visible(calm.page, ".msg.bot .cite")) && (await text(calm.page, ".msg.bot")).endsWith("[1]"));
     errors.push(...calm.errors);
   },
-  "Ảnh chụp màn hình đăng nhập": async () => {
+  "Logo và hình trang đăng nhập": async () => {
     await page.click("#to-login");
+    const logo = await page.evaluate(async () => {
+      const img = document.querySelector<HTMLImageElement>(".brand img")!;
+      const icon = await fetch(document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href);
+      return { drawn: img.complete && img.naturalWidth > 0, icon: icon.headers.get("content-type") ?? "" };
+    });
+    check("logo hiện ở thanh đầu và làm favicon", logo.drawn && logo.icon.includes("svg"), JSON.stringify(logo));
+    check("có hình minh họa, không còn ô ví dụ Phòng máy Hải Âu", (await visible(page, ".auth-intro .decor")) && !(await page.evaluate(() => document.body.textContent!.includes("Hải Âu"))));
     for (const width of [1440, 390]) {
       await page.setViewport({ width, height: width === 390 ? 844 : 900 });
+      if (width === 390) check("390: ô Email nằm ngay trong màn hình đầu", await page.$eval("#auth-email", (e) => e.getBoundingClientRect().bottom < innerHeight));
       for (const mode of ["light", "dark"]) {
         await pickTheme(page, mode);
         await page.screenshot({ path: join(shots, `login-${width}-${mode}.png`) });
