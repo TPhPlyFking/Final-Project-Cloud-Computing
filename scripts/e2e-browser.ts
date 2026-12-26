@@ -163,10 +163,10 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".doc-item").length === 2, { timeout: 5000 });
   check("xóa tài liệu khi AI lỗi", true);
 
-  // 10. Mở file gốc bằng signed URL, rồi xóa tài liệu TXT -> file gốc bị xóa theo
-  const txtItem = (await page.$$(".doc-item")).at(-1)!;
+  // 10. Mở PDF gốc bằng signed URL (TXT/MD mở trong app, xem e2e-notebook.ts), rồi xóa tài liệu TXT -> file gốc bị xóa theo
+  const [pdfItem, txtItem] = [(await page.$$(".doc-item")).at(-2)!, (await page.$$(".doc-item")).at(-1)!];
   const newTarget = browser.waitForTarget((t) => t.url().includes("/object/sign/documents/user-a/"), { timeout: 5000 });
-  await (await txtItem.$("button.link"))!.click();
+  await (await pdfItem.$("button.link"))!.click();
   const signed = await newTarget.catch(() => null);
   check("Mở: tab mới tới signed URL của file gốc", signed !== null, signed?.url() ?? "");
   const signedPage = await signed?.page();

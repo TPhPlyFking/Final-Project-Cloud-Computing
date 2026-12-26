@@ -8,6 +8,7 @@
   --accent: #1b5e8c; --accent-hover: #144a70; --accent-ink: #ffffff;
   --error: #a32a22; --error-bg: #fbebe9; --ok: #1f6039; --ok-bg: #e0f0e6;
   --mark: #ffe08a; --mark-ink: #463200;
+  --scrim: #0b1116;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -16,6 +17,7 @@
   --accent: #8cc4ec; --accent-hover: #b0d8f5; --accent-ink: #0b2233;
   --error: #f7aaa2; --error-bg: #3b1f1d; --ok: #93d6a9; --ok-bg: #18331f;
   --mark: #5e4a0c; --mark-ink: #ffe9ad;
+  --scrim: #0b1116;
 }
 
 /* ---------------------------------------------------------------- Nền chung */
@@ -167,6 +169,15 @@ button.cite, .ex-cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; borde
 :is(.source.highlight, .ex-source) .source-mark::before { transform: scaleX(1); }
 :is(.source.highlight, .ex-source) .source-text { color: var(--mark-ink); }
 
+/* Khung xem file: áp sát mép phải, cao hết màn hình. */
+.viewer { width: min(46rem, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--panel); color: var(--text); }
+.viewer::backdrop { background: var(--scrim); opacity: .55; }
+.viewer-frame { height: 100%; display: flex; flex-direction: column; }
+.viewer header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 1.25rem; border-bottom: 1px solid var(--line); }
+.viewer h2 { min-width: 0; overflow-wrap: anywhere; }
+#viewer-body { flex: 1; overflow: auto; padding: 1.25rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+#viewer-body:focus-visible { outline-offset: -3px; }
+
 .drop-overlay { position: fixed; inset: 0; z-index: 10; padding: 1rem; background: var(--bg); pointer-events: none; }
 .drop-frame { height: 100%; display: grid; place-content: center; gap: .5rem; padding: 1rem; text-align: center; border: 3px dashed var(--accent); border-radius: var(--radius); }
 .drop-frame strong { font-size: 1.9rem; color: var(--accent); }
@@ -175,6 +186,7 @@ button.cite, .ex-cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; borde
 /* Chỉ transform và opacity, 150–300 ms (test/motion-css.test.ts canh). Ba chấm chờ là vòng lặp duy nhất. */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes slide-panel { from { opacity: 0; transform: translateX(40px); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes settle { from { transform: scale(.98); } }
 @keyframes sweep { from { transform: scaleX(0); } }
@@ -182,6 +194,7 @@ button.cite, .ex-cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; borde
 .auth-intro, .auth-panel, .page, .app { animation: rise var(--slow) var(--ease); }
 .doc-item.enter, .upload-item { animation: slide-in var(--slow) var(--ease); }
 .msg, .source { animation: rise var(--fast) var(--ease); }
+.viewer[open] { animation: slide-panel var(--slow) var(--ease); }
 .drop-overlay { animation: fade var(--fast) var(--ease); }
 .drop-frame { animation: settle var(--fast) var(--ease); }
 .source.highlight .source-mark::before { animation: sweep 300ms var(--ease); }

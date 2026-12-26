@@ -199,6 +199,11 @@ export class FakeSupabase {
       this.objects.set(path, stored);
       return resp({ Id: path, Key: `documents/${path}` });
     }
+    if (url.pathname.startsWith(OBJ) && req.method === "GET") {
+      const path = decodeURIComponent(url.pathname.slice(OBJ.length));
+      const obj = ownPath(path) ? this.objects.get(path) : undefined;
+      return obj ? new Response(obj.body, { headers: { "content-type": obj.contentType } }) : resp({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);
+    }
     if (url.pathname.startsWith(SIGN) && req.method === "POST") {
       const path = decodeURIComponent(url.pathname.slice(SIGN.length));
       if (!ownPath(path) || !this.objects.has(path)) return resp({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);

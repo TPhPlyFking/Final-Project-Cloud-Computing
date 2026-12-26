@@ -194,6 +194,13 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Còn lại: 1/72 câu dẫn nhầm đoạn; câu hỏi tiếng Anh thường được đáp bằng tiếng Việt, có lúc báo không tìm thấy (có từ trước).
 - Đã cập nhật README, `docs/kien-truc.md`, `docs/bao-cao.md`, VIECCUAMINH (mục 4b).
 
+### Đợt Giáng Sinh (prompt-giang-sinh.md), giai đoạn 1: xem file TXT/MD trong app
+
+- Nguyên nhân chữ "PhÃ²ng há»c": signed URL của Storage trả file không kèm bảng mã nên trình duyệt đoán sai. Nay "Mở" với TXT/MD tải file về, giải mã bằng `decodeText`, hiện bằng `textContent` trong khung `src/web/viewer.ts`. Không đụng tới file đã lưu nên file tải lên trước đó cũng đúng. PDF vẫn mở tab mới.
+- `scripts/e2e-notebook.ts` (mới, hỏng trên code cũ): đúng nguyên văn, UTF-16, mã cũ, mất file gốc, thẻ HTML chỉ là chữ, Esc, PDF.
+- Bước "Mở" trong `e2e-browser.ts` chuyển sang dùng PDF vì TXT không còn mở tab mới (đổi theo yêu cầu).
+- Đã chạy thật: check 208 test; E2E 39 + 23 + 31 + 35 + 12 với Supabase giả. Chưa thử với file trong Supabase thật.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
 - Người dùng cho biết app đã chạy đúng với Supabase thật (trước đợt nâng cấp này).

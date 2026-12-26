@@ -1,6 +1,7 @@
 // Lưu file gốc lên Supabase Storage bằng phiên đăng nhập của người dùng (RLS theo thư mục user id).
 import { CONTENT_TYPES, STORAGE_BUCKET, originalPath } from "../shared/storage-path";
 import { supabase } from "./auth";
+import { decodeText } from "./decode";
 import type { DocumentItem } from "./types";
 
 async function userId(): Promise<string> {
@@ -19,7 +20,14 @@ export async function uploadOriginal(doc: DocumentItem, file: File): Promise<voi
   if (error) throw new Error("Không lưu được file gốc.");
 }
 
-/** Mở file gốc bằng signed URL có hạn 60 giây. */
+/** Tải file gốc TXT/MD về và giải mã, dùng cho khung xem trong app. */
+export async function readOriginal(doc: DocumentItem): Promise<string> {
+  const { data, error } = await supabase().storage.from(STORAGE_BUCKET).download(originalPath(await userId(), doc.id, doc.file_type));
+  if (error || !data) throw new Error("Không có file gốc cho tài liệu này.");
+  return decodeText(new Uint8Array(await data.arrayBuffer()));
+}
+
+/** Mở file gốc (PDF) ở tab mới bằng signed URL có hạn 60 giây. */
 export async function openOriginal(doc: DocumentItem): Promise<void> {
   const tab = window.open("about:blank", "_blank");
   try {

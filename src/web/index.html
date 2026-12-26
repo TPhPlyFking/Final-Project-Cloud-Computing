@@ -222,6 +222,16 @@
       </section>
     </main>
 
+    <dialog id="viewer" class="viewer" aria-labelledby="viewer-title">
+      <div class="viewer-frame">
+        <header>
+          <h2 id="viewer-title"></h2>
+          <button id="viewer-close" type="button" class="link">Đóng</button>
+        </header>
+        <div id="viewer-body" tabindex="0" role="region" aria-label="Nội dung file"></div>
+      </div>
+    </dialog>
+
     <div id="drop-overlay" class="drop-overlay" aria-hidden="true" hidden>
       <div class="drop-frame">
         <strong>Thả file vào đây</strong>

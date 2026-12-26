@@ -4,6 +4,7 @@ import { initSupabase } from "./auth";
 import { $, $as, showError } from "./dom";
 import { clearDocuments, refreshDocuments, setDeleteHandler, setOpenHandler } from "./documents";
 import { openOriginal, removeOriginal } from "./storage";
+import { closeViewer, openViewer, setupViewer } from "./viewer";
 import { resetUploads, uploadFiles } from "./upload";
 import { setupDropzone } from "./dropzone";
 import { setupTheme } from "./theme";
@@ -66,6 +67,7 @@ function setupDocuments(): void {
     await refreshDocuments();
   });
   setOpenHandler(async (doc) => {
+    if (doc.file_type !== "pdf") return openViewer(doc);
     try {
       await openOriginal(doc);
     } catch (err) {
@@ -92,6 +94,7 @@ async function start(): Promise<void> {
   setupTheme();
   setupTabs();
   setupDocuments();
+  setupViewer();
   setupPasswordReveal();
   setupProfile();
   setupProfileNavigation();
@@ -126,6 +129,7 @@ async function start(): Promise<void> {
     resetProfile();
     resetChat();
     resetUploads();
+    closeViewer();
     clearDocuments();
     // setTimeout: không gọi API Supabase ngay trong callback của onAuthStateChange.
     if (user) {
