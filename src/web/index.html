@@ -10,23 +10,151 @@
     <header class="topbar">
       <strong class="brand">Mini Notebook</strong>
       <span id="user-email" class="muted"></span>
+      <button id="profile-btn" class="link" type="button" hidden>Hồ sơ</button>
       <button id="logout-btn" class="link" type="button" hidden>Đăng xuất</button>
     </header>
 
     <p id="global-error" class="banner error" role="alert" hidden></p>
+    <div id="profile-prompt" class="banner info" role="status" hidden>
+      <span>Tài khoản của bạn chưa có hồ sơ.</span>
+      <button id="prompt-open" type="button" class="link">Bổ sung hồ sơ</button>
+      <button id="prompt-later" type="button" class="link">Để sau</button>
+    </div>
 
-    <!-- Đăng nhập / đăng ký -->
+    <!-- Đăng nhập / đăng ký: hai màn hình, mỗi lúc hiện một -->
     <main id="auth-view" class="auth" hidden>
-      <h1>Hỏi đáp trên tài liệu của bạn</h1>
-      <p class="muted">Tải PDF, TXT hoặc MD lên, đặt câu hỏi, nhận câu trả lời kèm trích dẫn đúng file, đúng trang.</p>
-      <form id="auth-form" class="card">
-        <label>Email <input id="auth-email" type="email" autocomplete="email" required /></label>
-        <label>Mật khẩu <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required /></label>
-        <div class="row">
+      <section class="auth-intro">
+        <h1>Hỏi đáp trên tài liệu của bạn</h1>
+        <p class="muted">Tải PDF, TXT hoặc MD lên, đặt câu hỏi, nhận câu trả lời kèm trích dẫn đúng file, đúng trang.</p>
+      </section>
+
+      <section id="login-screen" class="auth-panel" aria-labelledby="login-title">
+        <h2 id="login-title">Đăng nhập</h2>
+        <form id="auth-form" novalidate>
+          <div class="fields">
+            <div class="field">
+              <label for="auth-email">Email</label>
+              <input id="auth-email" type="email" autocomplete="email" />
+              <p id="auth-email-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="auth-password">Mật khẩu</label>
+              <div class="with-button">
+                <input id="auth-password" type="password" autocomplete="current-password" />
+                <button type="button" class="link" data-reveal="auth-password">Hiện</button>
+              </div>
+              <p id="auth-password-error" class="field-error"></p>
+            </div>
+          </div>
           <button id="login-btn" type="submit">Đăng nhập</button>
-          <button id="signup-btn" type="button" class="secondary">Tạo tài khoản</button>
-        </div>
-        <p id="auth-message" class="muted" aria-live="polite"></p>
+          <p id="auth-message" class="form-status" role="status"></p>
+        </form>
+        <p>Chưa có tài khoản? <button id="to-signup" type="button" class="link">Đăng ký</button></p>
+      </section>
+
+      <section id="signup-screen" class="auth-panel" aria-labelledby="signup-title" hidden>
+        <h2 id="signup-title">Đăng ký</h2>
+        <form id="signup-form" novalidate>
+          <div class="fields two">
+            <div class="field">
+              <label for="su-name">Họ và tên</label>
+              <input id="su-name" type="text" autocomplete="name" />
+              <p id="su-name-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="su-birth">Ngày sinh</label>
+              <input id="su-birth" type="date" autocomplete="bday" />
+              <p id="su-birth-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="su-org">Trường hoặc đơn vị</label>
+              <input id="su-org" type="text" autocomplete="organization" />
+              <p id="su-org-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="su-phone">Số điện thoại <span class="muted">(không bắt buộc)</span></label>
+              <input id="su-phone" type="tel" autocomplete="tel" />
+              <p id="su-phone-error" class="field-error"></p>
+            </div>
+            <div class="field wide">
+              <label for="su-email">Email</label>
+              <input id="su-email" type="email" autocomplete="email" />
+              <p id="su-email-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="su-password">Mật khẩu</label>
+              <div class="with-button">
+                <input id="su-password" type="password" autocomplete="new-password" />
+                <button type="button" class="link" data-reveal="su-password">Hiện</button>
+              </div>
+              <div id="su-strength" class="strength" data-score="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p id="su-strength-label" class="muted small" role="status"></p>
+              <p id="su-password-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="su-confirm">Nhập lại mật khẩu</label>
+              <div class="with-button">
+                <input id="su-confirm" type="password" autocomplete="new-password" />
+                <button type="button" class="link" data-reveal="su-confirm">Hiện</button>
+              </div>
+              <p id="su-confirm-error" class="field-error"></p>
+            </div>
+            <div id="su-consent-row" class="field wide">
+              <label class="checkbox"><input id="su-consent" type="checkbox" aria-describedby="su-consent-note" /> Tôi đồng ý cho Mini Notebook lưu thông tin này</label>
+              <p id="su-consent-note" class="muted small">
+                App lưu họ tên, ngày sinh, trường hoặc đơn vị, số điện thoại (nếu bạn nhập) và email trong cơ sở dữ liệu Supabase của đồ án.
+                Thông tin chỉ dùng để hiện hồ sơ của bạn, không gửi cho mô hình AI và không chia sẻ cho người dùng khác; người quản trị cơ sở dữ liệu của đồ án có thể xem.
+                Bạn xem và sửa được ở trang Hồ sơ.
+              </p>
+              <p id="su-consent-error" class="field-error"></p>
+            </div>
+          </div>
+          <button id="signup-btn" type="submit">Tạo tài khoản</button>
+          <p id="signup-message" class="form-status" role="status"></p>
+        </form>
+        <p>Đã có tài khoản? <button id="to-login" type="button" class="link">Đăng nhập</button></p>
+      </section>
+    </main>
+
+    <!-- Hồ sơ -->
+    <main id="profile-view" class="page" aria-labelledby="profile-title" hidden>
+      <button id="profile-back" type="button" class="link">← Về tài liệu</button>
+      <h1 id="profile-title" tabindex="-1">Hồ sơ</h1>
+      <p class="muted">Email đăng nhập: <span id="pf-email"></span></p>
+      <form id="profile-form" novalidate>
+          <div class="fields two">
+            <div class="field">
+              <label for="pf-name">Họ và tên</label>
+              <input id="pf-name" type="text" autocomplete="name" />
+              <p id="pf-name-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="pf-birth">Ngày sinh</label>
+              <input id="pf-birth" type="date" autocomplete="bday" />
+              <p id="pf-birth-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="pf-org">Trường hoặc đơn vị</label>
+              <input id="pf-org" type="text" autocomplete="organization" />
+              <p id="pf-org-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="pf-phone">Số điện thoại <span class="muted">(không bắt buộc)</span></label>
+              <input id="pf-phone" type="tel" autocomplete="tel" />
+              <p id="pf-phone-error" class="field-error"></p>
+            </div>
+            <div id="pf-consent-row" class="field wide">
+              <label class="checkbox"><input id="pf-consent" type="checkbox" aria-describedby="pf-consent-note" /> Tôi đồng ý cho Mini Notebook lưu thông tin này</label>
+              <p id="pf-consent-note" class="muted small">
+                App lưu họ tên, ngày sinh, trường hoặc đơn vị, số điện thoại (nếu bạn nhập) và email trong cơ sở dữ liệu Supabase của đồ án.
+                Thông tin chỉ dùng để hiện hồ sơ của bạn, không gửi cho mô hình AI và không chia sẻ cho người dùng khác; người quản trị cơ sở dữ liệu của đồ án có thể xem.
+                Bạn xem và sửa được ở trang Hồ sơ.
+              </p>
+              <p id="pf-consent-error" class="field-error"></p>
+            </div>
+          </div>
+          <button id="profile-save" type="submit">Lưu hồ sơ</button>
+          <p id="profile-message" class="form-status" role="status"></p>
       </form>
     </main>
 

@@ -24,13 +24,25 @@ createServer(async (req, res) => {
     fake.docs = [];
     fake.chunks = [];
     fake.calls = [];
+    fake.profiles = [];
+    fake.hasProfilesTable = true;
+    fake.autoConfirm = false;
+    for (const [token, user] of Object.entries(fake.users)) if (user.id.startsWith("new-")) delete fake.users[token];
     fake.objects.clear();
     res.writeHead(200, CORS);
     return res.end("ok");
   }
   if (req.url === "/__test/last-signup") {
     res.writeHead(200, { ...CORS, "content-type": "application/json" });
-    return res.end(JSON.stringify({ redirectTo: fake.lastSignupRedirect }));
+    return res.end(JSON.stringify({ redirectTo: fake.lastSignupRedirect, metadata: fake.lastSignupMetadata }));
+  }
+  // Đổi hành vi giả: ?autoConfirm=true, ?profilesTable=false
+  if (req.url?.startsWith("/__test/options") && req.method === "POST") {
+    const q = new URL(req.url, "http://x").searchParams;
+    if (q.has("autoConfirm")) fake.autoConfirm = q.get("autoConfirm") === "true";
+    if (q.has("profilesTable")) fake.hasProfilesTable = q.get("profilesTable") === "true";
+    res.writeHead(200, CORS);
+    return res.end("ok");
   }
   if (req.url === "/__test/last-match") {
     res.writeHead(200, { ...CORS, "content-type": "application/json" });

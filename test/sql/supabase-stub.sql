@@ -3,7 +3,11 @@ create schema if not exists extensions;
 create schema if not exists auth;
 create role anon nologin;
 create role authenticated nologin;
-create table auth.users (id uuid primary key);
+create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
+-- Role mà Supabase Auth dùng để ghi auth.users (không có quyền gì trên bảng của app).
+create role supabase_auth_admin nologin;
+grant usage on schema auth to supabase_auth_admin;
+grant select, insert, update on auth.users to supabase_auth_admin;
 -- Supabase đọc auth.uid() từ JWT; ở đây đọc từ biến phiên request.jwt.claim.sub.
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid

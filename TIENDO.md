@@ -158,6 +158,15 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - `scripts/e2e-upload.ts` (21 kiểm tra) + `e2e-lib.ts`. `npm run e2e` giờ chạy lần lượt các kịch bản.
 - Đã chạy thật: `npm run check` (22 file / 131 test, build), E2E 39/39 + 21/21. File được kéo bằng DevTools Protocol của Edge, chưa thử kéo tay bằng chuột hay trên điện thoại thật.
 
+### Giai đoạn 2: đăng ký chi tiết và hồ sơ — XONG phần code, CHỜ bạn chạy migration
+- Migration mới `20261226000001_profiles.sql`: bảng `profiles`, RLS chỉ chủ tài khoản, GRANT theo cột (không giả được thời điểm đồng ý), trigger tạo hồ sơ từ metadata; thiếu/sai metadata thì bỏ qua hồ sơ chứ không chặn đăng ký. Test trên PGlite với quyền mặc định ĐÃ TẮT như project thật (`test/profiles-migration.test.ts`).
+- Worker: `GET/PUT /api/profile`. Quy tắc kiểm tra dùng chung ở `src/shared/profile.ts`. Chưa có bảng thì trả 503 `PROFILE_UNAVAILABLE` (Supabase thật trả 404 `PGRST205`, đã gọi thử, chỉ đọc), phần còn lại của app vẫn chạy.
+- Giao diện: `account.ts` (Đăng nhập, Đăng ký), `profile.ts` (trang Hồ sơ, lời mời bổ sung), `forms.ts` (lỗi dưới từng ô), `password.ts` (độ mạnh).
+- Sửa kèm: khi token được làm mới hoặc quay lại tab, app giữ nguyên màn hình đang mở.
+- E2E đăng ký trong `e2e-browser.ts` được viết lại vì giao diện đăng ký đổi theo yêu cầu. Thêm `scripts/e2e-account.ts` (31 kiểm tra).
+- Đã chạy thật: `npm run check` (25 file / 155 test, build), E2E 39 + 21 + 31. **Chưa kiểm tra:** trigger và bảng profiles trên Supabase thật.
+- Hạn chế: thông tin đăng ký nằm cả trong metadata của tài khoản (`auth.users.raw_user_meta_data`), và sửa hồ sơ không cập nhật bản metadata đó. App chỉ đọc từ `profiles`.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 4 (thử `npm run dev` với Supabase thật) -> 5 (deploy) -> 6.
 - Chưa kiểm tra: Supabase thật, CPU trên Cloudflare, deploy.

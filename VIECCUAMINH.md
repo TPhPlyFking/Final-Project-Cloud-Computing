@@ -51,6 +51,23 @@ npm run dev:offline  # không có AI
 ```
 Mở http://localhost:8787, tạo tài khoản, đăng nhập.
 
+### 3b. Chạy migration mới cho hồ sơ người dùng — ⏳ BẠN LÀM (bắt buộc để dùng trang Hồ sơ)
+File: `supabase/migrations/20261226000001_profiles.sql`. Chỉ chạy file này, KHÔNG chạy lại 2 file cũ.
+1. Mở https://supabase.com/dashboard → chọn project → **SQL Editor** → **New query**.
+2. Mở file trên trong VS Code, bấm Ctrl+A, Ctrl+C, rồi dán vào ô SQL. Bấm **Run**. Mong đợi: `Success. No rows returned`.
+   - Báo `relation "profiles" already exists`: file đã chạy rồi, không cần chạy lại.
+3. Kiểm tra bằng một query mới (chỉ đọc). Mong đợi một hàng `true | 3 | 2`:
+   ```sql
+   select
+     (select relrowsecurity from pg_class where oid = 'public.profiles'::regclass) as rls_bat,
+     (select count(*) from pg_policies where schemaname = 'public' and tablename = 'profiles') as so_policy,
+     (select count(*) from pg_trigger where not tgisinternal
+        and tgname in ('on_auth_user_created_profile', 'profiles_set_updated_at')) as so_trigger;
+   ```
+4. Trong app: đăng ký một tài khoản mới, mở **Hồ sơ**, thấy đúng thông tin vừa nhập. Đăng nhập tài khoản cũ: app mời bổ sung hồ sơ.
+
+Chưa chạy file này thì app vẫn đăng nhập, tải và hỏi đáp bình thường; chỉ trang Hồ sơ báo chưa có bảng. Ai đăng ký **trước** khi chạy migration sẽ được mời bổ sung hồ sơ sau.
+
 ## 4. Kiểm tra với Supabase thật — ⏳ BẠN LÀM TIẾP
 Mục 1c đã tự kiểm tra phần AI với Supabase giả; mục này kiểm tra với Supabase thật.
 Sau bước 1–3, chạy `npm run dev` rồi làm trên http://localhost:8787:

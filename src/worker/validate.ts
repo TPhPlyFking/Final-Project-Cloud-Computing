@@ -1,5 +1,6 @@
 // Kiểm tra đầu vào ở Worker (bắt buộc; kiểm tra ở trình duyệt chỉ để báo sớm).
 import { FILE_TYPES, LIMITS, normalizeText, type FileType } from "../shared/limits";
+import { PROFILE_FIELDS, parseProfile, type ProfileData, type ProfileField } from "../shared/profile";
 import { AppError, badRequest } from "./errors";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -86,6 +87,20 @@ export function parseStatus(body: unknown): "ready" | "error" {
     throw badRequest("Trạng thái chỉ được là ready hoặc error.");
   }
   return body.status;
+}
+
+/** Hồ sơ gửi lên; consent = người dùng vừa đánh dấu ô đồng ý (cần khi tạo hồ sơ lần đầu). */
+export function parseProfileInput(body: unknown): { profile: ProfileData; consent: boolean } {
+  if (!isObject(body)) throw badRequest("Thiếu thông tin hồ sơ.");
+  const raw = {} as Record<ProfileField, string>;
+  for (const field of PROFILE_FIELDS) {
+    const value = body[field] ?? "";
+    if (typeof value !== "string") throw badRequest("Thông tin hồ sơ phải là chuỗi.");
+    raw[field] = value;
+  }
+  const result = parseProfile(raw);
+  if ("error" in result) throw badRequest(result.error);
+  return { profile: result.data, consent: body.consent === true };
 }
 
 export function parseAsk(body: unknown): { question: string; documentIds: string[] } {

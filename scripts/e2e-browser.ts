@@ -68,8 +68,14 @@ try {
   check("có header Content-Security-Policy", (first?.headers()["content-security-policy"] ?? "").includes("default-src 'self'"));
 
   // 1b. Đăng ký (project bật "Confirm email"): báo mở email; link xác nhận quay về đúng app (emailRedirectTo)
-  await page.type("#auth-email", "moi@example.com");
-  await page.type("#auth-password", "matkhau123");
+  await page.click("#to-signup");
+  await page.type("#su-name", "Người Mới");
+  await page.$eval("#su-birth", (e) => ((e as HTMLInputElement).value = "2005-03-14"));
+  await page.type("#su-org", "HCMUTE");
+  await page.type("#su-email", "moi@example.com");
+  await page.type("#su-password", "matkhau123");
+  await page.type("#su-confirm", "matkhau123");
+  await page.click("#su-consent");
   await page.click("#signup-btn");
   await page.waitForFunction(() => document.querySelector("#auth-message")?.textContent?.includes("mở email"), { timeout: 5000 });
   check("đăng ký -> nhắc mở email xác nhận", true);

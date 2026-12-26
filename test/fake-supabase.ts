@@ -23,6 +23,13 @@ interface Doc {
   status: string;
   created_at: string;
 }
+interface Profile {
+  id: string;
+  full_name: string;
+  birth_date: string;
+  organization: string;
+  phone: string | null;
+}
 interface Chunk {
   document_id: string;
   page: number;
@@ -60,8 +67,15 @@ const resp = (data: unknown, status = 200) =>
 export class FakeSupabase {
   docs: Doc[] = [];
   chunks: Chunk[] = [];
+  profiles: Profile[] = [];
+  /** false = chưa chạy migration profiles: PostgREST trả 404 PGRST205 (đã thấy trên project thật). */
+  hasProfilesTable = true;
+  /** true = project tắt "Confirm email": đăng ký xong có phiên đăng nhập luôn. */
+  autoConfirm = false;
   calls: Call[] = [];
   objects = new Map<string, { body: ArrayBuffer; contentType: string }>();
+  /** Metadata của lần đăng ký gần nhất (để kiểm tra dữ liệu gửi đi). */
+  lastSignupMetadata: Record<string, unknown> | null = null;
   /** Tham số redirect_to của lần đăng ký gần nhất (để kiểm tra emailRedirectTo). */
   lastSignupRedirect: string | null = null;
   /** Lần gọi match_documents gần nhất, TRƯỚC khi lọc ngưỡng (để xem độ tương đồng khi thử AI thật). */
@@ -76,6 +90,25 @@ export class FakeSupabase {
   /** Làm `times` yêu cầu kế tiếp có path chứa `match` thất bại. */
   fail(match: string, status: number | "network", times = 1): void {
     this.failures.push({ match, status, times });
+  }
+
+  private session(accessToken: string, u: { id: string; email: string }) {
+    const now = Math.floor(Date.now() / 1000);
+    return {
+      access_token: accessToken,
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: now + 3600,
+      refresh_token: `refresh-${u.id}`,
+      user: { id: u.id, email: u.email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-12-01T00:00:00Z" },
+    };
+  }
+
+  /** Như trigger trong migration: chỉ tạo khi đã đồng ý và đủ thông tin, thiếu thì bỏ qua. */
+  private createProfileFromMetadata(id: string, meta: Record<string, unknown>): void {
+    const str = (key: string) => String(meta[key] ?? "").trim();
+    if (!this.hasProfilesTable || meta.profile_consent !== true || !str("full_name") || !str("birth_date") || !str("organization")) return;
+    this.profiles.push({ id, full_name: str("full_name"), birth_date: str("birth_date"), organization: str("organization"), phone: str("phone") || null });
   }
 
   callsTo(fragment: string): Call[] {
@@ -102,24 +135,25 @@ export class FakeSupabase {
       if (!entry || b.password !== FAKE_PASSWORD) {
         return resp({ error: "invalid_grant", error_description: "Invalid login credentials", msg: "Invalid login credentials" }, 400);
       }
-      const [accessToken, u] = entry;
-      const now = Math.floor(Date.now() / 1000);
-      return resp({
-        access_token: accessToken,
-        token_type: "bearer",
-        expires_in: 3600,
-        expires_at: now + 3600,
-        refresh_token: `refresh-${u.id}`,
-        user: { id: u.id, email: u.email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-12-01T00:00:00Z" },
-      });
+      return resp(this.session(entry[0], entry[1]));
     }
     if (url.pathname === "/auth/v1/logout") return resp(null, 204);
-    // Đăng ký khi project bật "Confirm email": trả user, KHÔNG có session (chờ xác nhận qua email).
+    // Đăng ký. Project bật "Confirm email": trả user, KHÔNG có session (chờ xác nhận qua email).
     if (url.pathname === "/auth/v1/signup" && req.method === "POST") {
-      const b = (await req.json()) as { email?: string };
+      const b = (await req.json()) as { email?: string; data?: Record<string, unknown> };
+      if (Object.values(this.users).some((u) => u.email === b.email)) return resp({ code: 422, error_code: "user_already_exists", msg: "User already registered" }, 422);
       this.lastSignupRedirect = url.searchParams.get("redirect_to");
+      this.lastSignupMetadata = b.data ?? null;
+      const id = `new-${++this.seq}`;
+      this.createProfileFromMetadata(id, b.data ?? {});
+      if (this.autoConfirm) {
+        const user = { id, email: b.email ?? "" };
+        const token = fakeJwt(id, user.email);
+        this.users[token] = user;
+        return resp(this.session(token, user));
+      }
       return resp({
-        id: `new-${++this.seq}`,
+        id,
         email: b.email,
         aud: "authenticated",
         role: "authenticated",
@@ -178,6 +212,23 @@ export class FakeSupabase {
 
     const body = req.body ? await req.json() : undefined;
     const idEq = url.searchParams.get("id")?.replace(/^eq\./, "");
+
+    if (url.pathname === "/rest/v1/profiles") {
+      if (!this.hasProfilesTable) return resp({ code: "PGRST205", message: "Could not find the table 'public.profiles' in the schema cache" }, 404);
+      const mine = this.profiles.filter((p) => p.id === uid && (!idEq || p.id === idEq)); // RLS
+      const view = ({ id: _id, ...rest }: Profile) => rest;
+      if (req.method === "GET") return resp(mine.map(view));
+      if (req.method === "PATCH") {
+        mine.forEach((p) => Object.assign(p, body));
+        return resp(mine.map(view));
+      }
+      if (req.method === "POST") {
+        if (mine.length > 0) return resp({ code: "23505", message: "duplicate key value" }, 409);
+        const p: Profile = { id: uid, ...(body as Omit<Profile, "id">) };
+        this.profiles.push(p);
+        return resp([view(p)], 201);
+      }
+    }
 
     if (url.pathname === "/rest/v1/documents") {
       const mine = this.docs.filter((d) => d.owner_id === uid && (!idEq || d.id === idEq));

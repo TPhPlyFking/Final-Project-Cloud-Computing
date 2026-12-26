@@ -4,6 +4,7 @@
 import { AppError } from "./errors";
 import { TransientError, withRetry } from "../shared/retry";
 import type { FileType } from "../shared/limits";
+import type { ProfileData } from "../shared/profile";
 
 export const DB_TIMEOUT_MS = 8000;
 
@@ -46,7 +47,13 @@ interface RequestOptions {
   prefer?: string;
   /** true chỉ khi thao tác idempotent (đọc, upsert theo khóa, PATCH đặt giá trị, DELETE theo id). */
   retry: boolean;
+  /** Lỗi trả về khi PostgREST báo 404 (không có bảng). */
+  missing?: AppError;
 }
+
+const PROFILE_COLUMNS = "full_name,birth_date,organization,phone";
+// Supabase thật trả 404 PGRST205 khi chưa chạy migration profiles: phần còn lại của app vẫn phải chạy.
+const NO_PROFILE_TABLE = new AppError(503, "PROFILE_UNAVAILABLE", "Chưa dùng được hồ sơ: cơ sở dữ liệu chưa có bảng profiles (cần chạy migration mới).");
 
 export class SupabaseClient {
   constructor(
@@ -96,6 +103,7 @@ export class SupabaseClient {
       throw new AppError(401, "UNAUTHORIZED", "Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.");
     }
     if (res.status === 403) throw new AppError(403, "FORBIDDEN", "Bạn không có quyền với dữ liệu này.");
+    if (res.status === 404 && opts.missing) throw opts.missing;
     if (!res.ok) {
       // Không đưa chi tiết lỗi SQL ra ngoài; chỉ giữ mã để log.
       throw new AppError(502, "INTERNAL", `Truy vấn cơ sở dữ liệu thất bại (HTTP ${res.status}).`);
@@ -170,6 +178,39 @@ export class SupabaseClient {
       retry: true,
     });
     return (rows?.length ?? 0) > 0;
+  }
+
+  // ------------------------------------------------------------ profiles
+  async getProfile(): Promise<ProfileData | null> {
+    // Không cần lọc theo id: RLS chỉ trả hàng của chính người dùng.
+    const rows = await this.request<ProfileData[]>(`/rest/v1/profiles?select=${PROFILE_COLUMNS}`, { method: "GET", retry: true, missing: NO_PROFILE_TABLE });
+    return rows?.[0] ?? null;
+  }
+
+  /** Sửa hồ sơ đang có; null nếu người dùng chưa có hồ sơ. Đặt giá trị cố định nên gửi lại an toàn. */
+  async updateProfile(userId: string, profile: ProfileData): Promise<ProfileData | null> {
+    const rows = await this.request<ProfileData[]>(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=${PROFILE_COLUMNS}`, {
+      method: "PATCH",
+      body: profile,
+      prefer: "return=representation",
+      retry: true,
+      missing: NO_PROFILE_TABLE,
+    });
+    return rows?.[0] ?? null;
+  }
+
+  /** id lấy từ auth.uid() trong database. */
+  async createProfile(profile: ProfileData): Promise<ProfileData> {
+    const rows = await this.request<ProfileData[]>(`/rest/v1/profiles?select=${PROFILE_COLUMNS}`, {
+      method: "POST",
+      body: profile,
+      prefer: "return=representation",
+      retry: false,
+      missing: NO_PROFILE_TABLE,
+    });
+    const row = rows?.[0];
+    if (!row) throw new AppError(502, "INTERNAL", "Không tạo được hồ sơ.");
+    return row;
   }
 
   // -------------------------------------------------------------- chunks

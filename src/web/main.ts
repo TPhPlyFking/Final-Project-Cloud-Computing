@@ -1,19 +1,39 @@
 import { ApiError, api, fetchConfig, type PublicConfig } from "./api";
-import { authErrorMessage, initSupabase } from "./auth";
+import { disableAccountForms, resetAccountForms, setupAccountForms } from "./account";
+import { initSupabase } from "./auth";
 import { $, $as, showError } from "./dom";
 import { clearDocuments, refreshDocuments, setDeleteHandler, setOpenHandler } from "./documents";
 import { openOriginal, removeOriginal } from "./storage";
 import { resetUploads, uploadFiles } from "./upload";
 import { setupDropzone } from "./dropzone";
 import { resetChat, setupChat } from "./chat";
+import { setupPasswordReveal } from "./forms";
+import { checkProfile, openProfile, resetProfile, setupProfile } from "./profile";
 
 let config: PublicConfig;
+let currentUser: { id: string; email: string } | null = null;
 
-function showView(loggedIn: boolean, email?: string): void {
-  $("auth-view").hidden = loggedIn;
-  $("app-view").hidden = !loggedIn;
-  $("logout-btn").hidden = !loggedIn;
-  $("user-email").textContent = loggedIn ? (email ?? "") : "";
+type View = "auth" | "app" | "profile";
+
+function showView(view: View): void {
+  for (const v of ["auth", "app", "profile"] as const) $(`${v}-view`).hidden = v !== view;
+  $("profile-btn").hidden = view !== "app";
+  $("logout-btn").hidden = view === "auth";
+  $("user-email").textContent = currentUser?.email ?? "";
+}
+
+function setupProfileNavigation(): void {
+  const open = () => {
+    showView("profile");
+    $("profile-title").focus(); // trình đọc màn hình biết đã sang trang khác
+    void openProfile(currentUser?.email ?? "");
+  };
+  $("profile-btn").addEventListener("click", open);
+  $("prompt-open").addEventListener("click", () => {
+    $("profile-prompt").hidden = true;
+    open();
+  });
+  $("profile-back").addEventListener("click", () => showView("app"));
 }
 
 function setupDocuments(): void {
@@ -24,8 +44,9 @@ function setupDocuments(): void {
     uploadFiles(files);
   });
   setupDropzone({
-    enabled: () => !$("app-view").hidden,
+    enabled: () => currentUser !== null,
     onFiles: (files) => {
+      showView("app");
       switchTab("docs"); // điện thoại/cửa sổ hẹp: cho thấy tiến độ
       uploadFiles(files);
     },
@@ -69,6 +90,9 @@ export function switchTab(tab: "docs" | "chat" | "sources"): void {
 async function start(): Promise<void> {
   setupTabs();
   setupDocuments();
+  setupPasswordReveal();
+  setupProfile();
+  setupProfileNavigation();
   setupChat(() => {
     if (window.matchMedia("(max-width: 760px)").matches) switchTab("sources");
   });
@@ -79,50 +103,35 @@ async function start(): Promise<void> {
     return;
   }
   if (!config.supabaseUrl || !config.supabasePublishableKey) {
-    showView(false);
-    $("auth-message").textContent = "Máy chủ chưa cấu hình Supabase (xem VIECCUAMINH.md).";
-    $as("login-btn", HTMLButtonElement).disabled = true;
-    $as("signup-btn", HTMLButtonElement).disabled = true;
+    showView("auth");
+    disableAccountForms("Máy chủ chưa cấu hình Supabase (xem VIECCUAMINH.md).");
     return;
   }
   const sb = initSupabase(config.supabaseUrl, config.supabasePublishableKey);
 
-  const form = $as("auth-form", HTMLFormElement);
-  const email = $as("auth-email", HTMLInputElement);
-  const password = $as("auth-password", HTMLInputElement);
-  const message = $("auth-message");
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    message.textContent = "Đang đăng nhập…";
-    const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
-    message.textContent = error ? authErrorMessage(error.message) : "";
-  });
-  $("signup-btn").addEventListener("click", async () => {
-    if (!form.reportValidity()) return;
-    message.textContent = "Đang tạo tài khoản…";
-    // emailRedirectTo: link xác nhận trong email quay về đúng địa chỉ app đang chạy (localhost hoặc workers.dev).
-    const { data, error } = await sb.auth.signUp({
-      email: email.value.trim(),
-      password: password.value,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    if (error) message.textContent = authErrorMessage(error.message);
-    else if (!data.session) message.textContent = "Đã tạo tài khoản. Hãy mở email để xác nhận rồi đăng nhập.";
-    else message.textContent = "";
-  });
+  setupAccountForms(sb);
   $("logout-btn").addEventListener("click", () => void sb.auth.signOut());
 
-  let currentUser: string | null = null;
+  let started = false;
   sb.auth.onAuthStateChange((_event, session) => {
-    const uid = session?.user.id ?? null;
-    showView(!!session, session?.user.email);
-    if (uid === currentUser) return;
-    currentUser = uid;
+    const user = session ? { id: session.user.id, email: session.user.email ?? "" } : null;
+    // Sự kiện còn đến khi token được làm mới hoặc quay lại tab: cùng người dùng thì giữ nguyên màn hình.
+    if (started && user?.id === currentUser?.id) return;
+    started = true;
+    currentUser = user;
+    showView(user ? "app" : "auth");
+    resetAccountForms();
+    resetProfile();
     resetChat();
     resetUploads();
-    if (uid) setTimeout(() => void refreshDocuments(), 0);
-    else clearDocuments();
+    clearDocuments();
+    // setTimeout: không gọi API Supabase ngay trong callback của onAuthStateChange.
+    if (user) {
+      setTimeout(() => {
+        void refreshDocuments();
+        void checkProfile();
+      }, 0);
+    }
   });
 }
 

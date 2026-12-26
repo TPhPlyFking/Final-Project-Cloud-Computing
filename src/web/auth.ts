@@ -20,16 +20,17 @@ export async function getAccessToken(): Promise<string | null> {
 }
 
 /** Đổi thông báo lỗi Supabase Auth sang tiếng Việt dễ hiểu. */
-export function authErrorMessage(message: string): string {
+export function authErrorMessage(message: string, fallback = "Không đăng nhập được. Vui lòng thử lại."): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login credentials")) return "Email hoặc mật khẩu không đúng.";
   if (m.includes("email not confirmed")) return "Email chưa được xác nhận. Hãy mở thư xác nhận trong hộp thư.";
   if (m.includes("already registered")) return "Email này đã có tài khoản.";
-  if (m.includes("password")) return "Mật khẩu chưa đạt yêu cầu (tối thiểu 6 ký tự).";
+  if (m.includes("password")) return "Mật khẩu chưa đạt yêu cầu của máy chủ. Hãy dùng mật khẩu dài hơn, có chữ và số.";
   if (m.includes("email rate limit")) {
     // Supabase (dịch vụ email có sẵn) chỉ gửi 2 email/giờ cho cả project.
     return "Đã vượt giới hạn gửi email xác nhận (2 email/giờ). Vui lòng thử lại sau.";
   }
   if (m.includes("rate limit")) return "Thao tác quá nhiều lần, vui lòng đợi rồi thử lại.";
-  return "Không đăng nhập được. Vui lòng thử lại.";
+  if (m.includes("fetch")) return "Không kết nối được máy chủ đăng nhập. Kiểm tra mạng rồi thử lại.";
+  return fallback;
 }

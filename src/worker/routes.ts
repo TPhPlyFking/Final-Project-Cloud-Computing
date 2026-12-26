@@ -6,8 +6,8 @@ import type { ChunkInsert } from "./db";
 import { acceptRestored, buildRestoreMessages, hasNoDiacritics } from "./diacritics";
 import { authenticate, extractBearer, type AuthContext } from "./auth";
 import { readConfig, readModelConfig, type AppConfig, type AppEnv } from "./config";
-import { AppError, json } from "./errors";
-import { assertUuid, parseAsk, parseCreateDocument, parsePagesBatch, parseStatus, readJson } from "./validate";
+import { AppError, badRequest, json } from "./errors";
+import { assertUuid, parseAsk, parseCreateDocument, parsePagesBatch, parseProfileInput, parseStatus, readJson } from "./validate";
 
 export interface RouteContext {
   request: Request;
@@ -62,6 +62,21 @@ async function authed(ctx: RouteContext): Promise<AuthContext & { config: AppCon
 add("GET", "/api/me", async (ctx) => {
   const { user } = await authed(ctx);
   return json({ id: user.id, email: user.email ?? null });
+});
+
+/** profile = null: tài khoản chưa có hồ sơ (tạo trước khi có tính năng này, hoặc metadata lúc đăng ký bị thiếu). */
+add("GET", "/api/profile", async (ctx) => {
+  const { db } = await authed(ctx);
+  return json({ profile: await db.getProfile() });
+});
+
+add("PUT", "/api/profile", async (ctx) => {
+  const { db, user } = await authed(ctx);
+  const { profile, consent } = parseProfileInput(await readJson(ctx.request));
+  const updated = await db.updateProfile(user.id, profile);
+  if (updated) return json({ profile: updated });
+  if (!consent) throw badRequest("Bạn cần đồng ý cho lưu thông tin trước khi tạo hồ sơ.");
+  return json({ profile: await db.createProfile(profile) }, 201);
 });
 
 add("GET", "/api/documents", async (ctx) => {

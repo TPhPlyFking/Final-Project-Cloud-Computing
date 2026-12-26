@@ -8,6 +8,7 @@ export type ErrorCode =
   | "PAYLOAD_TOO_LARGE"
   | "AI_UNAVAILABLE"
   | "DB_UNAVAILABLE"
+  | "PROFILE_UNAVAILABLE"
   | "CONFIG_MISSING"
   | "INTERNAL";
 
