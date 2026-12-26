@@ -2,7 +2,7 @@ import { ApiError, api, fetchConfig, type PublicConfig } from "./api";
 import { disableAccountForms, resetAccountForms, setupAccountForms } from "./account";
 import { initSupabase } from "./auth";
 import { $, $as, showError } from "./dom";
-import { clearDocuments, refreshDocuments, setDeleteHandler, setOpenHandler, setSelectionHandler } from "./documents";
+import { clearDocuments, refreshDocuments, setDeleteHandler, setOpenHandler, setSelectionHandler, setupSelectAll } from "./documents";
 import { loadGuides, onGuidesChange, resetGuides } from "./guides";
 import { renderChatEmpty, setGreetingName, setupChatEmpty } from "./chat-empty";
 import { openOriginal, removeOriginal } from "./storage";
@@ -12,6 +12,7 @@ import { setupDropzone } from "./dropzone";
 import { setupTheme } from "./theme";
 import { setupSnow } from "./snow";
 import { resetChat, setupChat } from "./chat";
+import { loadNotes, resetNotes, setupNotes, showPane } from "./notes";
 import { setupPasswordReveal } from "./forms";
 import { checkProfile, openProfile, resetProfile, setupProfile } from "./profile";
 
@@ -102,7 +103,10 @@ async function start(): Promise<void> {
   setupPasswordReveal();
   setupProfile(setGreetingName);
   setupProfileNavigation();
+  setupNotes();
+  setupSelectAll();
   const ask = setupChat(() => {
+    showPane("sources");
     if (window.matchMedia("(max-width: 760px)").matches) switchTab("sources");
   });
   setupChatEmpty(ask);
@@ -138,12 +142,14 @@ async function start(): Promise<void> {
     resetUploads();
     closeViewer();
     resetGuides();
+    resetNotes();
     clearDocuments();
     // setTimeout: không gọi API Supabase ngay trong callback của onAuthStateChange.
     if (user) {
       setTimeout(() => {
         void refreshDocuments();
         void loadGuides();
+        void loadNotes();
         void checkProfile();
       }, 0);
     }

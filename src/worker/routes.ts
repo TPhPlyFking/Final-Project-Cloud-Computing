@@ -8,7 +8,7 @@ import { authenticate, extractBearer, type AuthContext } from "./auth";
 import { GUIDE_CHUNKS, buildGuideMessages, parseGuide } from "./guide";
 import { readConfig, readModelConfig, type AppConfig, type AppEnv } from "./config";
 import { AppError, badRequest, json } from "./errors";
-import { assertUuid, parseAsk, parseCreateDocument, parsePagesBatch, parseProfileInput, parseStatus, readJson } from "./validate";
+import { assertUuid, parseAsk, parseCreateDocument, parseNote, parsePagesBatch, parseProfileInput, parseStatus, readJson } from "./validate";
 
 export interface RouteContext {
   request: Request;
@@ -158,6 +158,24 @@ add("POST", "/api/documents/:id/guide", async (ctx) => {
   if (!(await db.claimGuide(id))) return json({ guide: await db.getGuide(id) });
   const raw = chunks.length ? await generateText(ctx.env.AI, config.llmModel, buildGuideMessages(doc.title, chunks), config.llmMaxTokens).catch(() => "") : "";
   return json({ guide: await db.finishGuide(id, parseGuide(raw)) });
+});
+
+add("GET", "/api/notes", async (ctx) => {
+  const { db } = await authed(ctx);
+  return json({ notes: await db.listNotes() });
+});
+
+add("POST", "/api/notes", async (ctx) => {
+  const { db } = await authed(ctx);
+  const note = parseNote(await readJson(ctx.request));
+  return json({ note: await db.createNote(note) }, 201);
+});
+
+add("DELETE", "/api/notes/:id", async (ctx) => {
+  const { db } = await authed(ctx);
+  const id = assertUuid(ctx.params.id, "Mã ghi chú");
+  if (!(await db.deleteNote(id))) throw new AppError(404, "NOT_FOUND", "Không tìm thấy ghi chú.");
+  return json({ id, deleted: true });
 });
 
 /**

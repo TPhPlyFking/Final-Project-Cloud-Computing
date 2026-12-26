@@ -1,4 +1,6 @@
-// E2E các tính năng kiểu NotebookLM: xem file trong app, tóm tắt và câu hỏi gợi ý. Cần `npm run mock:supabase` và `npm run dev:mock`.
+// E2E các tính năng kiểu NotebookLM: xem file trong app, tóm tắt, câu hỏi gợi ý, ghi chú, xuất hội thoại. Cần `npm run mock:supabase` và `npm run dev:mock`.
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { GENERIC_QUESTIONS } from "../src/web/suggestions.ts";
@@ -135,6 +137,87 @@ await runSections({
     await page.waitForSelector(".suggestion", { timeout: 5000 });
     check("vẫn có 3 câu chung, không có thanh báo lỗi", (await page.$$(".suggestion")).length === 3 && !(await visible(page, "#global-error")));
     await fetch(`${MOCK}/__test/options?guideTables=true`, { method: "POST" });
+  },
+  "Chọn tất cả": async () => {
+    const box = () => page.$eval("#select-all", (e) => [(e as HTMLInputElement).checked, (e as HTMLInputElement).indeterminate, document.querySelectorAll(".doc-item input:checked").length].join());
+    check("đang chọn hết: ô được đánh dấu", (await box()) === "true,false,5", await box());
+    await page.click(`${row("cu.txt")} input`);
+    check("bỏ một tài liệu: trạng thái một phần", (await box()) === "false,true,4" && (await text(page, "#select-all-count")) === "4/5", await box());
+    await page.click("#select-all-row");
+    check("bấm vào: chọn hết", (await box()) === "true,false,5", await box());
+    await page.click("#select-all-row");
+    check("bấm lần nữa: bỏ chọn hết", (await box()) === "false,false,0" && (await text(page, "#chat-hint")).startsWith("Chọn ít nhất"), await box());
+    await page.click("#select-all-row");
+  },
+  "Sao chép, ghi chú, xuất hội thoại": async () => {
+    const replies = [
+      { answer: "Mở cửa từ 7 giờ đến 21 giờ [1].", found: true, citations: [{ n: 1, document_id: rulesId, title: "noi-quy.txt", page: 1, content: "Phòng học nhóm mở cửa từ 7 giờ đến 21 giờ.\n<b>chữ</b>", similarity: 0.7 }] },
+      { answer: "Không tìm thấy trong tài liệu.", found: false, citations: [] },
+    ];
+    let asked = 0;
+    await page.setRequestInterception(true);
+    page.on("request", (r) => {
+      if (!r.url().endsWith("/api/ask")) return void r.continue();
+      const reply = replies[asked++];
+      void r.respond({ status: reply ? 200 : 503, contentType: "application/json", body: JSON.stringify(reply ?? { error: { code: "AI_UNAVAILABLE", message: "AI lỗi" } }) });
+    });
+    // Bắt nội dung ngay lúc app gọi lệnh chép: không đè lên bộ nhớ tạm thật của người đang chạy kịch bản.
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async (value) => void ((window as unknown as { __copied: string }).__copied = value);
+    });
+    const downloads = mkdtempSync(join(tmpdir(), "e2e-md-"));
+    await (await page.createCDPSession()).send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
+
+    check("chưa hỏi gì thì chưa có nút Xuất hội thoại", !(await visible(page, "#export-btn")));
+    for (const [i, q] of ["Mấy giờ mở cửa?", "Có phở không?", "Câu bị lỗi?"].entries()) {
+      await page.type("#question", q);
+      await page.click("#ask-btn");
+      await page.waitForFunction((n) => document.querySelectorAll(".msg.bot:not(.muted)").length === n, { timeout: 5000 }, i + 1);
+    }
+    check("mỗi câu trả lời có một hàng nút, câu lỗi thì không", (await page.$$(".msg-actions")).length === 2);
+    const buttons = await page.$$(".msg-actions button");
+    await buttons[0]!.click();
+    await page.waitForFunction(() => document.querySelector(".msg-actions button")!.textContent === "Đã chép", { timeout: 2000 }).catch(() => undefined);
+    const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
+    check("Sao chép: có câu trả lời và nguồn, nút báo Đã chép", copied === "Mở cửa từ 7 giờ đến 21 giờ [1].\n\nNguồn:\n[1] noi-quy.txt, trang 1" && (await buttons[0]!.evaluate((e) => e.textContent)) === "Đã chép", JSON.stringify(copied));
+
+    await buttons[1]!.click();
+    await page.waitForFunction(() => document.querySelectorAll(".note").length === 1, { timeout: 3000 });
+    await new Promise((r) => setTimeout(r, 50));
+    check("Lưu ghi chú: nút báo Đã lưu, đếm (1), không lưu được lần hai", await buttons[1]!.evaluate((e) => e.textContent === "Đã lưu" && (e as HTMLButtonElement).disabled) && (await text(page, "#pane-notes-btn")) === "Ghi chú (1)");
+    await buttons[3]!.click();
+    await page.waitForFunction(() => document.querySelectorAll(".note").length === 2, { timeout: 3000 });
+    await page.click("#pane-notes-btn");
+    check("mục Ghi chú: mới nhất trước, có câu hỏi, câu trả lời, nguồn", (await visible(page, "#pane-notes")) && !(await visible(page, "#pane-sources")) && (await text(page, ".note:last-child")).includes("[1] noi-quy.txt, trang 1") && (await text(page, ".note:first-child .note-question")) === "Có phở không?");
+    await page.screenshot({ path: join(shots, "ghi-chu-1440.png") });
+
+    await page.click(".msg.bot .cite");
+    check("bấm [1] thì cột phải về mục Nguồn", (await visible(page, "#source-1")) && !(await visible(page, "#pane-notes")));
+
+    await page.click("#export-btn");
+    for (let i = 0; i < 30 && !readdirSync(downloads).some((f) => f.endsWith(".md")); i++) await new Promise((r) => setTimeout(r, 100));
+    const file = readdirSync(downloads).find((f) => f.endsWith(".md")) ?? "";
+    const md = file && existsSync(join(downloads, file)) ? readFileSync(join(downloads, file), "utf8") : "";
+    check("Xuất hội thoại: tên file có ngày, đúng tiếng Việt, kèm nguyên văn nguồn, bỏ câu lỗi", /^hoi-thoai-\d{4}-\d\d-\d\d\.md$/.test(file) && md.includes("## 1. Mấy giờ mở cửa?") && md.includes("> Phòng học nhóm mở cửa từ 7 giờ đến 21 giờ.") && md.includes("## 2. Có phở không?") && !md.includes("Câu bị lỗi?"), file || "không có file");
+
+    await page.reload({ waitUntil: "networkidle0" });
+    await page.click("#pane-notes-btn");
+    check("tải lại trang: ghi chú còn", (await page.$$(".note")).length === 2);
+    await page.click(".note:first-child .danger");
+    await page.waitForFunction(() => document.querySelectorAll(".note").length === 1, { timeout: 3000 });
+    check("xóa ghi chú: còn một, con trỏ không bị mất", (await text(page, "#pane-notes-btn")) === "Ghi chú (1)" && (await page.evaluate(() => document.activeElement?.id)) === "pane-notes-btn");
+
+    await page.setViewport({ width: 390, height: 844 });
+    await page.click('.tabs button[data-tab="sources"]');
+    const short = await page.$$eval("#col-sources button, .tabs button", (es) => es.filter((e) => e.checkVisibility() && (e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().right > 390)).map((e) => e.textContent));
+    check("390: ba tab đều nằm trên một dòng", await page.$$eval(".tabs button", (es) => es.every((e) => e.getBoundingClientRect().height < 50)));
+    check("390: xem được ghi chú, nút cao ít nhất 44px", (await visible(page, ".note")) && short.length === 0, short.join());
+    await page.screenshot({ path: join(shots, "ghi-chu-390.png") });
+    await page.setViewport({ width: 1440, height: 900 });
+
+    await page.click("#logout-btn");
+    await page.waitForSelector("#auth-view:not([hidden])", { timeout: 5000 });
+    check("đăng xuất: ghi chú, tóm tắt, tên được xóa khỏi trang", (await page.$$(".note, .doc-summary, .suggestion")).length === 0 && (await text(page, "#chat-greeting")) === "Chào bạn");
   },
   "Lỗi JavaScript": async () => check("không có lỗi JavaScript", errors.length === 0, errors.join(" | ").slice(0, 300)),
 });

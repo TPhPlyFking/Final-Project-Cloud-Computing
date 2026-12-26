@@ -1,6 +1,6 @@
 // Cột "Tài liệu": danh sách, chọn tài liệu để hỏi, xóa.
 import { api } from "./api";
-import { $, el, showError } from "./dom";
+import { $, $as, el, showError } from "./dom";
 import { createGuide, guideOf } from "./guides";
 import { DocumentSelection } from "./selection";
 import type { DocumentItem, Guide } from "./types";
@@ -82,7 +82,7 @@ function createRow(doc: DocumentItem): Row {
   const checkbox = el("input", { attrs: { type: "checkbox", "aria-label": `Chọn ${doc.title}` } });
   checkbox.addEventListener("change", () => {
     selected.set(doc.id, checkbox.checked);
-    onSelection();
+    selectionChanged();
   });
   const del = el("button", { className: "danger", text: "Xóa", attrs: { type: "button", "aria-label": `Xóa ${doc.title}` } });
   del.addEventListener("click", async () => {
@@ -109,6 +109,27 @@ function createRow(doc: DocumentItem): Row {
   return { item, checkbox, badge, summarize };
 }
 
+/** Cập nhật ô "Chọn tất cả" (ba trạng thái) rồi báo cho phần còn lại của trang. */
+function selectionChanged(): void {
+  const ready = documents.filter((d) => d.status === "ready").length;
+  const chosen = selectedDocumentIds().length;
+  const all = $as("select-all", HTMLInputElement);
+  $("select-all-row").hidden = documents.length < 2; // một tài liệu thì ô của chính nó là đủ
+  all.disabled = ready === 0;
+  all.checked = ready > 0 && chosen === ready;
+  all.indeterminate = chosen > 0 && chosen < ready;
+  $("select-all-count").textContent = `${chosen}/${ready}`;
+  onSelection();
+}
+
+export function setupSelectAll(): void {
+  const all = $as("select-all", HTMLInputElement);
+  all.addEventListener("change", () => {
+    selected.setAll(documents, all.checked);
+    render();
+  });
+}
+
 export function render(): void {
   const list = $("doc-list");
   $("docs-empty").hidden = documents.length > 0;
@@ -128,7 +149,7 @@ export function render(): void {
     row.badge.textContent = STATUS_TEXT[doc.status];
     if (list.children[i] !== row.item) list.insertBefore(row.item, list.children[i] ?? null);
   });
-  onSelection();
+  selectionChanged();
 }
 
 export async function refreshDocuments(): Promise<void> {

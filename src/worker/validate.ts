@@ -1,5 +1,6 @@
 // Kiểm tra đầu vào ở Worker (bắt buộc; kiểm tra ở trình duyệt chỉ để báo sớm).
 import { FILE_TYPES, LIMITS, normalizeText, type FileType } from "../shared/limits";
+import type { NoteInput } from "../shared/note";
 import { PROFILE_FIELDS, parseProfile, type ProfileData, type ProfileField } from "../shared/profile";
 import { AppError, badRequest } from "./errors";
 
@@ -101,6 +102,22 @@ export function parseProfileInput(body: unknown): { profile: ProfileData; consen
   const result = parseProfile(raw);
   if ("error" in result) throw badRequest(result.error);
   return { profile: result.data, consent: body.consent === true };
+}
+
+export function parseNote(body: unknown): NoteInput {
+  if (!isObject(body) || typeof body.question !== "string" || typeof body.answer !== "string") throw badRequest("Thiếu nội dung ghi chú.");
+  const question = normalizeText(body.question);
+  const answer = normalizeText(body.answer);
+  if (!question || !answer) throw badRequest("Ghi chú trống.");
+  if (question.length > LIMITS.maxQuestionChars || answer.length > LIMITS.maxNoteAnswerChars) throw badRequest("Ghi chú quá dài.");
+  const raw = body.sources ?? [];
+  if (!Array.isArray(raw) || raw.length > LIMITS.maxNoteSources) throw badRequest(`Ghi chú có tối đa ${LIMITS.maxNoteSources} nguồn.`);
+  const isPositive = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 100_000;
+  const sources = raw.map((s: unknown) => {
+    if (!isObject(s) || !isPositive(s.n) || !isPositive(s.page) || typeof s.title !== "string") throw badRequest("Nguồn của ghi chú không hợp lệ.");
+    return { n: s.n, title: cleanTitle(s.title).slice(0, LIMITS.maxTitleChars), page: s.page }; // chỉ giữ ba trường này
+  });
+  return { question, answer, sources };
 }
 
 export function parseAsk(body: unknown): { question: string; documentIds: string[] } {

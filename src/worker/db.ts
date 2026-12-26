@@ -4,6 +4,8 @@
 import { AppError } from "./errors";
 import { TransientError, withRetry } from "../shared/retry";
 import type { FileType } from "../shared/limits";
+import { LIMITS } from "../shared/limits";
+import type { Note, NoteInput } from "../shared/note";
 import type { ProfileData } from "../shared/profile";
 import { spreadIndexes, type GuideContent } from "./guide";
 
@@ -65,6 +67,9 @@ const NO_PROFILE_TABLE = new AppError(503, "PROFILE_UNAVAILABLE", "Chưa dùng �
 
 const GUIDE_COLUMNS = "document_id,status,summary,questions";
 const NO_GUIDE_TABLE = new AppError(503, "GUIDE_UNAVAILABLE", "Chưa dùng được tóm tắt: cơ sở dữ liệu chưa có bảng document_guides (cần chạy migration mới).");
+
+const NOTE_COLUMNS = "id,question,answer,sources,created_at";
+const NO_NOTES_TABLE = new AppError(503, "NOTES_UNAVAILABLE", "Chưa dùng được ghi chú: cơ sở dữ liệu chưa có bảng notes (cần chạy migration mới).");
 
 export class SupabaseClient {
   constructor(
@@ -286,6 +291,25 @@ export class SupabaseClient {
       missing: NO_GUIDE_TABLE,
     });
     return rows?.[0] ?? null;
+  }
+
+  // --------------------------------------------------------------- notes
+  async listNotes(): Promise<Note[]> {
+    const rows = await this.request<Note[]>(`/rest/v1/notes?select=${NOTE_COLUMNS}&order=created_at.desc&limit=${LIMITS.maxNotesListed}`, { method: "GET", retry: true, missing: NO_NOTES_TABLE });
+    return rows ?? [];
+  }
+
+  /** Tạo mới KHÔNG idempotent -> không gửi lại tự động. owner_id do database đặt. */
+  async createNote(note: NoteInput): Promise<Note> {
+    const rows = await this.request<Note[]>(`/rest/v1/notes?select=${NOTE_COLUMNS}`, { method: "POST", body: note, prefer: "return=representation", retry: false, missing: NO_NOTES_TABLE });
+    const row = rows?.[0];
+    if (!row) throw new AppError(502, "INTERNAL", "Không lưu được ghi chú.");
+    return row;
+  }
+
+  async deleteNote(id: string): Promise<boolean> {
+    const rows = await this.request<{ id: string }[]>(`/rest/v1/notes?id=eq.${encodeURIComponent(id)}&select=id`, { method: "DELETE", prefer: "return=representation", retry: true, missing: NO_NOTES_TABLE });
+    return (rows?.length ?? 0) > 0;
   }
 
   /** RPC chỉ đọc (STABLE) -> được gửi lại. */

@@ -43,6 +43,14 @@ interface Guide {
   summary: string | null;
   questions: string[];
 }
+interface Note {
+  id: string;
+  owner_id: string;
+  question: string;
+  answer: string;
+  sources: unknown[];
+  created_at: string;
+}
 interface Failure {
   match: string;
   status: number | "network";
@@ -75,6 +83,7 @@ export class FakeSupabase {
   chunks: Chunk[] = [];
   profiles: Profile[] = [];
   guides: Guide[] = [];
+  notes: Note[] = [];
   /** false = chưa chạy migration 20261226000002 (document_guides, notes). */
   hasGuideTables = true;
   /** false = chưa chạy migration profiles: PostgREST trả 404 PGRST205 (đã thấy trên project thật). */
@@ -294,6 +303,24 @@ export class FakeSupabase {
         const g: Guide = { document_id, status: "pending", summary: null, questions: [] };
         this.guides.push(g);
         return resp([g], 201);
+      }
+    }
+
+    if (url.pathname === "/rest/v1/notes") {
+      if (!this.hasGuideTables) return resp({ code: "PGRST205", message: "Could not find the table 'public.notes' in the schema cache" }, 404);
+      const mine = this.notes.filter((n) => n.owner_id === uid && (!idEq || n.id === idEq)); // RLS
+      const view = ({ owner_id: _owner, ...rest }: Note) => rest;
+      if (req.method === "GET") return resp([...mine].reverse().map(view));
+      if (req.method === "POST") {
+        const extra = Object.keys(body as object).filter((k) => !["question", "answer", "sources"].includes(k));
+        if (extra.length > 0) return resp({ code: "42501", message: "permission denied for table notes" }, 403); // GRANT theo cột
+        const n: Note = { ...(body as Pick<Note, "question" | "answer" | "sources">), id: `00000000-0000-4000-9000-${String(++this.seq).padStart(12, "0")}`, owner_id: uid, created_at: new Date(Date.now() + this.seq).toISOString() };
+        this.notes.push(n);
+        return resp([view(n)], 201);
+      }
+      if (req.method === "DELETE") {
+        this.notes = this.notes.filter((n) => !mine.includes(n));
+        return resp(mine.map((n) => ({ id: n.id })));
       }
     }
 

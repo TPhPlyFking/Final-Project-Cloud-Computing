@@ -26,6 +26,7 @@ createServer(async (req, res) => {
     fake.calls = [];
     fake.profiles = [];
     fake.guides = [];
+    fake.notes = [];
     fake.hasGuideTables = true;
     fake.hasProfilesTable = true;
     fake.autoConfirm = false;

@@ -224,6 +224,15 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Lỗi cũ tìm thấy khi chạy E2E: trang Hồ sơ cho gõ khi đang tải, tải xong thì điền đè. Đã khóa form tới khi tải xong.
 - Đã chạy thật: check 233 test; E2E 39 + 23 + 32 + 50 + 25; e2e:ai 38 kiểm tra với AI thật (3 tóm tắt đúng, câu gợi ý nào cũng có nguồn, file cài lệnh "BANANA99" không làm hỏng tóm tắt). Tốn khoảng 19–23 neuron cho mỗi tài liệu ngắn.
 
+### Đợt Giáng Sinh, giai đoạn 5: ghi chú, sao chép, xuất hội thoại, chọn tất cả
+
+- Dưới mỗi câu trả lời có "Sao chép" (câu trả lời kèm danh sách nguồn) và "Lưu ghi chú". Câu bị lỗi không có hai nút này.
+- API `GET/POST /api/notes`, `DELETE /api/notes/:id`; bảng `notes` nằm trong migration `20261226000002_guides_notes.sql`. Ghi chú lưu câu hỏi, câu trả lời, tên file và trang; không lưu nguyên văn đoạn trích. Lưu không tự gửi lại khi mất mạng để không bị trùng.
+- Cột phải chuyển giữa Nguồn và Ghi chú; bấm `[1]` thì tự về Nguồn. Danh sách chỉ tải 200 ghi chú mới nhất và có ghi rõ khi chạm mức này.
+- "Xuất hội thoại" tạo `hoi-thoai-YYYY-MM-DD.md` ngay trong trình duyệt, kèm nguyên văn nguồn, bỏ câu lỗi.
+- Ô "Chọn tất cả" có ba trạng thái, hiện khi có từ 2 tài liệu.
+- Đã chạy thật: check 242 test; E2E 39 + 23 + 32 + 50 + 41. Kịch bản sao chép bắt nội dung ở lệnh chép, chưa đọc lại bộ nhớ tạm thật.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
 - Người dùng cho biết app đã chạy đúng với Supabase thật (trước đợt nâng cấp này).

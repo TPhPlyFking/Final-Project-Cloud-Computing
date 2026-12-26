@@ -31,6 +31,11 @@ export class DocumentSelection {
     else this.selected.delete(id);
   }
 
+  /** Chọn hoặc bỏ chọn mọi tài liệu đã sẵn sàng. */
+  setAll(documents: readonly DocState[], on: boolean): void {
+    for (const d of documents) if (d.status === "ready") this.set(d.id, on);
+  }
+
   clear(): void {
     this.selected.clear();
     this.seenReady.clear();

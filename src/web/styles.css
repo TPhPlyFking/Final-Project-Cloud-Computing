@@ -90,7 +90,7 @@ form { display: grid; gap: .8rem; }
 @media (prefers-reduced-motion: reduce) { #snow-btn { display: none; } }
 /* Rơi SAU nội dung: hạt tuyết nằm trên chữ trông giống dấu tiếng Việt. Thẻ, tin nhắn, ô nhập che tuyết. */
 .snow { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-:root[data-theme="dark"] :is(.col h2, .chat-empty h3, .chat-empty p, .side-empty p, #docs-empty, #question-count) { background: var(--bg); }
+:root[data-theme="dark"] :is(.col h2, .chat-empty h3, .chat-empty p, .side-empty p, #docs-empty, #question-count, #notes-message, .select-all, .msg-actions button:not(:hover), #export-btn:not(:hover), .panes button[aria-pressed="false"]:not(:hover)) { background: var(--bg); }
 :root[data-theme="dark"] #col-chat { background: none; }
 :root[data-theme="dark"] .msg.bot:not(.error) { background: var(--panel); }
 .theme { display: flex; flex: none; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -135,6 +135,13 @@ form { display: grid; gap: .8rem; }
 /* ---------------------------------------------------------------- Ứng dụng: 3 cột */
 .app { flex: 1; display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(0, 2.1fr) minmax(16rem, 1.15fr); min-height: 0; }
 .col { padding: 1.1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: .8rem; min-height: 0; }
+/* Cao bằng nhau ở cả ba cột, kể cả khi nút Xuất hội thoại chưa hiện. */
+.col-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2rem; }
+.col > h2 { display: flex; flex: none; align-items: center; min-height: 2rem; }
+.panes { justify-content: flex-start; }
+.panes button { min-height: 2rem; padding: .2rem .7rem; background: transparent; color: var(--muted); }
+.panes button[aria-pressed="true"] { background: var(--subtle); color: var(--text); }
+@media (hover: hover) { .panes button:hover:not(:disabled) { background: var(--subtle); color: var(--text); } }
 #col-chat { background: var(--panel); border-inline: 1px solid var(--line); }
 .tabs { display: none; }
 
@@ -144,11 +151,13 @@ form { display: grid; gap: .8rem; }
 .upload span:active { transform: scale(.98); }
 @media (hover: hover) { .upload span:hover { background: var(--subtle); transform: translateY(-1px); } }
 
-.doc-list, .source-list, .upload-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.doc-list, .source-list, .upload-list, .note-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 .upload-list:empty { display: none; }
-.doc-item, .upload-item, .source { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .75rem; }
+.doc-item, .upload-item, .source, .note { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .75rem; }
 .doc-item { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .3rem; }
 .doc-item label { display: flex; align-items: center; gap: .6rem; flex: 1 1 100%; min-width: 0; min-height: 1.8rem; cursor: pointer; }
+.select-all { display: flex; align-items: center; gap: .6rem; min-height: 1.8rem; padding: 0 calc(.75rem + 1px); cursor: pointer; }
+.select-all .small { margin-left: auto; }
 .doc-item .badge { margin-right: auto; }
 .doc-summary { flex: 1 1 100%; padding-top: .4rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .doc-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -186,6 +195,8 @@ button.suggestion { width: 100%; min-height: 2.75rem; background: var(--panel); 
 .msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); }
 .msg.bot { align-self: flex-start; background: var(--bg); border: 1px solid var(--line); }
 .msg.error { background: var(--error-bg); color: var(--error); }
+/* Sát với câu trả lời phía trên (khoảng cách giữa các tin nhắn là .8rem). */
+.msg-actions { display: flex; flex-wrap: wrap; align-self: flex-start; gap: .2rem; margin-top: -.55rem; }
 button.cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; border-radius: 4px; background: var(--mark); color: var(--mark-ink); font-size: .85em; font-weight: 700; }
 @media (hover: hover) { button.cite:hover:not(:disabled) { background: var(--mark-ink); color: var(--mark); } }
 .ask { gap: .5rem; }
@@ -200,6 +211,11 @@ button.cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; border-radius: 
 .source-text { position: relative; padding: .3rem .4rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .925rem; max-height: 16rem; overflow: auto; }
 .source.highlight .source-mark::before { transform: scaleX(1); }
 .source.highlight .source-text { color: var(--mark-ink); }
+
+.note { display: grid; gap: .4rem; }
+.note-question { font-weight: 600; font-size: .925rem; overflow-wrap: anywhere; }
+.note-answer { font-size: .925rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-sources { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
 
 /* Khung xem file: áp sát mép phải, cao hết màn hình. */
 .viewer { width: min(46rem, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--panel); color: var(--text); }
@@ -258,10 +274,12 @@ button.cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; border-radius: 
   .auth-panel form > button, .page form > button { justify-self: stretch; min-height: 2.9rem; }
   button.link, button.danger { min-height: 2.75rem; min-width: 2.75rem; }
   button.cite { min-width: 0; min-height: 0; padding: .15rem .55rem; }
-  .doc-item label { min-height: 2.75rem; }
+  .doc-item label, .select-all { min-height: 2.75rem; }
+  .panes button { min-height: 2.75rem; }
+  .col-head { min-height: 2.75rem; }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .tabs { display: flex; border-bottom: 1px solid var(--line); background: var(--panel); }
-  .tabs button { flex: 1; min-height: 2.9rem; border-radius: 0; background: none; color: var(--muted); border-bottom: 3px solid transparent; }
+  .tabs button { flex: 1; min-height: 2.9rem; padding-inline: .2rem; border-radius: 0; background: none; color: var(--muted); border-bottom: 3px solid transparent; }
   .tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
   .tabs button:hover:not(:disabled) { background: var(--subtle); color: var(--accent); transform: none; }
   .col { display: none; padding: .9rem; }

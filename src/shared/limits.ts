@@ -26,6 +26,12 @@ export const LIMITS = {
   maxBodyBytes: 512 * 1024,
   /** Độ dài tối đa của câu hỏi. */
   maxQuestionChars: 500,
+  /** Độ dài tối đa của câu trả lời lưu trong ghi chú (câu trả lời bị giới hạn bởi LLM_MAX_TOKENS nên ngắn hơn nhiều). */
+  maxNoteAnswerChars: 8_000,
+  /** Số nguồn tối đa của một ghi chú, bằng mức trần của MATCH_COUNT. */
+  maxNoteSources: 10,
+  /** Danh sách ghi chú chỉ tải chừng này mục mới nhất. */
+  maxNotesListed: 200,
   /** Độ dài tối đa của tên tài liệu. */
   maxTitleChars: 200,
   /** Số tài liệu tối đa được chọn cho một câu hỏi. */

@@ -1,8 +1,10 @@
 // Cột "Hỏi đáp". Câu trả lời được dựng bằng text node + nút [n]; không dùng innerHTML.
 import { LIMITS } from "../shared/limits";
 import { api } from "./api";
-import { $, $as, el } from "./dom";
+import { answerAsText, conversationAsMarkdown, exportFileName, type Turn } from "./conversation";
+import { $, $as, el, showError } from "./dom";
 import { selectedDocumentIds } from "./documents";
+import { saveNote } from "./notes";
 import { highlightSource, renderSources } from "./sources";
 import { typeOut } from "./typewriter";
 import type { AskResponse, Citation } from "./types";
@@ -41,9 +43,56 @@ export function answerNodes(answer: string, citations: Citation[], onCite: (n: n
   });
 }
 
+/** Các câu đã trả lời xong (không gồm câu bị lỗi), dùng để xuất ra file. */
+let turns: Turn[] = [];
+
+function setTurns(next: Turn[]): void {
+  turns = next;
+  $("export-btn").hidden = turns.length === 0;
+}
+
+const DONE_LABEL_MS = 2000;
+
+/** Hàng nút dưới mỗi câu trả lời. */
+function answerActions(turn: Turn): HTMLElement {
+  const sources = turn.citations.map(({ n, title, page }) => ({ n, title, page }));
+  const copy = el("button", { className: "link small", text: "Sao chép", attrs: { type: "button" } });
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(answerAsText(turn.answer, sources));
+      copy.textContent = "Đã chép";
+      announce("Đã chép câu trả lời.");
+      setTimeout(() => (copy.textContent = "Sao chép"), DONE_LABEL_MS);
+    } catch {
+      showError("Trình duyệt không cho chép. Bạn hãy bôi đen câu trả lời rồi chép bằng tay.");
+    }
+  });
+  const save = el("button", { className: "link small", text: "Lưu ghi chú", attrs: { type: "button" } });
+  save.addEventListener("click", async () => {
+    save.disabled = true; // lưu xong vẫn khóa: mỗi câu trả lời lưu một lần
+    try {
+      await saveNote({ question: turn.question, answer: turn.answer, sources });
+      save.textContent = "Đã lưu";
+      announce("Đã lưu ghi chú.");
+    } catch (err) {
+      save.disabled = false;
+      showError(err instanceof Error ? err.message : "Không lưu được ghi chú.");
+    }
+  });
+  return el("div", { className: "msg-actions" }, [copy, save]);
+}
+
+function exportConversation(): void {
+  const now = new Date();
+  const url = URL.createObjectURL(new Blob([conversationAsMarkdown(turns, now)], { type: "text/markdown;charset=utf-8" }));
+  el("a", { attrs: { href: url, download: exportFileName(now) } }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000); // trình duyệt cần chút thời gian để bắt đầu lưu
+}
+
 /** Xóa hội thoại khi đổi người dùng: người đăng nhập sau không được thấy nội dung của người trước. */
 export function resetChat(): void {
   $("messages").replaceChildren();
+  setTurns([]);
   announce("");
   $as("ask-form", HTMLFormElement).reset();
   $("question-count").textContent = `0/${LIMITS.maxQuestionChars}`;
@@ -56,6 +105,7 @@ export function setupChat(switchToSources: () => void): (question: string) => vo
   const input = $as("question", HTMLTextAreaElement);
   const button = $as("ask-btn", HTMLButtonElement);
   const counter = $("question-count");
+  $("export-btn").addEventListener("click", exportConversation);
   input.maxLength = LIMITS.maxQuestionChars;
   const updateCount = () => (counter.textContent = `${input.value.length}/${LIMITS.maxQuestionChars}`);
   input.addEventListener("input", updateCount);
@@ -112,6 +162,9 @@ export function setupChat(switchToSources: () => void): (question: string) => vo
       if (res.found && res.citations.length === 0) {
         pending.append(el("div", { className: "muted small", text: "Lưu ý: câu trả lời không kèm trích dẫn hợp lệ, hãy kiểm tra lại." }));
       }
+      const turn = { question, answer: res.answer, citations: res.citations };
+      setTurns([...turns, turn]);
+      pending.after(answerActions(turn));
       renderSources(res.citations);
       announce(pending.textContent ?? "");
       typeOut(pending);

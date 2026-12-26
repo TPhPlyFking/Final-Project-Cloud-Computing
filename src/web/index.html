@@ -200,7 +200,7 @@
       <nav class="tabs" aria-label="Chuyển cột">
         <button type="button" data-tab="docs" class="active">Tài liệu</button>
         <button type="button" data-tab="chat">Hỏi đáp</button>
-        <button type="button" data-tab="sources">Nguồn</button>
+        <button type="button" data-tab="sources">Nguồn, ghi chú</button>
       </nav>
 
       <section id="col-docs" class="col active" aria-label="Tài liệu">
@@ -212,11 +212,19 @@
         <ul id="upload-list" class="upload-list" aria-label="File đang tải lên"></ul>
         <p id="upload-live" class="sr-only" role="status"></p>
         <p id="docs-empty" class="muted">Chưa có tài liệu nào.</p>
+        <label id="select-all-row" class="select-all" hidden>
+          <input id="select-all" type="checkbox" />
+          <span>Chọn tất cả</span>
+          <span id="select-all-count" class="muted small"></span>
+        </label>
         <ul id="doc-list" class="doc-list"></ul>
       </section>
 
       <section id="col-chat" class="col" aria-label="Hỏi đáp">
-        <h2>Hỏi đáp</h2>
+        <div class="col-head">
+          <h2>Hỏi đáp</h2>
+          <button id="export-btn" type="button" class="link small" hidden>Xuất hội thoại</button>
+        </div>
         <div id="messages" class="messages"></div>
         <p id="chat-live" class="sr-only" role="status"></p>
         <div class="chat-empty">
@@ -241,8 +249,12 @@
         </form>
       </section>
 
-      <section id="col-sources" class="col" aria-label="Nguồn">
-        <h2>Nguồn</h2>
+      <section id="col-sources" class="col" aria-label="Nguồn và ghi chú">
+        <div class="col-head panes" role="group" aria-label="Chọn nội dung hiện ở cột này">
+          <button id="pane-sources-btn" type="button" aria-pressed="true">Nguồn</button>
+          <button id="pane-notes-btn" type="button" aria-pressed="false">Ghi chú<span id="notes-count"></span></button>
+        </div>
+        <div id="pane-sources">
         <div id="sources-empty" class="side-empty">
           <svg class="empty-art" viewBox="0 0 120 100" aria-hidden="true">
             <rect class="d-paper" x="30" y="6" width="82" height="64" rx="8" />
@@ -254,6 +266,11 @@
           <p class="muted">Đoạn trích làm nguồn sẽ hiện ở đây; bấm số [1] trong câu trả lời để xem đúng đoạn.</p>
         </div>
         <ol id="source-list" class="source-list"></ol>
+        </div>
+        <div id="pane-notes" hidden>
+          <p id="notes-message" class="muted"></p>
+          <ul id="note-list" class="note-list"></ul>
+        </div>
       </section>
     </main>
 
