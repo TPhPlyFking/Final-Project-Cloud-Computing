@@ -53,6 +53,8 @@ Tóm tắt từ [kien-truc.md](kien-truc.md); khi viết bản nộp thì đưa 
 | Giao diện | Một hệ biến màu cho sáng và tối, đạt tương phản WCAG AA (có test); hiệu ứng tôn trọng `prefers-reduced-motion` | `src/web/styles.css`, `test/contrast.test.ts` |
 | Nạp tài liệu | Tách chữ PDF ở trình duyệt, chia lô, cắt đoạn 800–1000 ký tự chồng 150, embedding cả lô trong một lời gọi | `src/web/upload.ts`, `src/worker/chunk.ts` |
 | Hỏi đáp | Tìm top 5 đoạn vượt ngưỡng, không có thì không gọi LLM; mỗi đoạn mang nhãn riêng để không lẫn với số mục của tài liệu; bỏ trích dẫn không tồn tại, thiếu nguồn thì nhờ LLM viết lại một lần | `src/worker/routes.ts`, `citations.ts` |
+| Tóm tắt và câu gợi ý | Mỗi tài liệu gọi LLM đúng một lần nhờ khóa chính trong database; lỗi thì dùng câu gợi ý chung | `src/worker/guide.ts`, `supabase/migrations/20261226000002_guides_notes.sql` |
+| Ghi chú và xuất hội thoại | Bảng `notes` có RLS; file `.md` tạo ngay trong trình duyệt, kèm nguyên văn nguồn | `src/web/notes.ts`, `conversation.ts` |
 | Bảo mật | JWT người dùng, RLS, không dùng `service_role`, hiển thị bằng `textContent` | `supabase/migrations/`, `src/worker/auth.ts` |
 | Chịu lỗi | Timeout, gửi lại tối đa 3 lần cho thao tác an toàn, partial failure | `src/shared/retry.ts`, `src/web/api.ts` |
 
@@ -66,12 +68,12 @@ Các kết quả dưới đây chạy trên **máy phát triển** ngày 26/12/2
 
 | Kiểm thử | Kết quả |
 |----------|---------|
-| Test tự động (`npm run check`) | 208/208 đạt |
-| E2E trên trình duyệt Edge (`npm run e2e`): hỏi đáp 39, kéo thả 23, tài khoản 31, giao diện 35 | 128/128 đạt |
+| Test tự động (`npm run check`) | 243/243 đạt |
+| E2E trên trình duyệt Edge (`npm run e2e`): hỏi đáp 39, kéo thả 24, tài khoản 32, giao diện 51, tóm tắt + ghi chú + xem file 43 | 189/189 đạt |
 | RLS giữa hai người dùng, chạy trên PostgreSQL trong Node (PGlite) | Đạt (nằm trong số test tự động) |
 | Chạy với Supabase thật: đăng nhập, nạp tài liệu, hỏi đáp | Nhóm đã dùng thử, chạy đúng (không có bộ kiểm tra tự động) |
-| Bảng `profiles` trên Supabase thật | Chưa kiểm tra |
-| Chạy với Workers AI thật (`npm run e2e:ai`): nạp PDF và TXT, hỏi 10 câu, trích dẫn (gồm tài liệu có đánh số mục), prompt injection | 35/35 đạt |
+| Bảng `profiles`, `document_guides`, `notes` trên Supabase thật | Chưa kiểm tra |
+| Chạy với Workers AI thật (`npm run e2e:ai`): nạp PDF và TXT, hỏi 10 câu, trích dẫn (gồm tài liệu có đánh số mục), prompt injection, tóm tắt và câu gợi ý | 38/38 đạt |
 
 ## 6. Đánh giá chất lượng trả lời
 

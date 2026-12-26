@@ -68,6 +68,18 @@ File: `supabase/migrations/20261226000001_profiles.sql`. Chỉ chạy file này,
 
 Chưa chạy file này thì app vẫn đăng nhập, tải và hỏi đáp bình thường; chỉ trang Hồ sơ báo chưa có bảng. Ai đăng ký **trước** khi chạy migration sẽ được mời bổ sung hồ sơ sau.
 
+### 3c. Chạy migration mới cho tóm tắt và ghi chú — ⏳ BẠN LÀM (sau 3b)
+File: `supabase/migrations/20261226000002_guides_notes.sql`. Cách chạy giống 3b: **SQL Editor** → **New query** → dán cả file → **Run**. Mong đợi: `Success. No rows returned`.
+
+Kiểm tra bằng một query mới (chỉ đọc). Mong đợi hai hàng, đều `true | 3`:
+```sql
+select c.relname as bang, c.relrowsecurity as rls_bat,
+  (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname) as so_policy
+from pg_class c
+where c.oid in ('public.document_guides'::regclass, 'public.notes'::regclass);
+```
+Chưa chạy file này thì app vẫn hỏi đáp bình thường: màn hình trống dùng 3 câu gợi ý chung, nút "Tóm tắt" và "Lưu ghi chú" báo chưa có bảng.
+
 ## 4. Kiểm tra với Supabase thật — ⏳ BẠN LÀM TIẾP
 Mục 1c đã tự kiểm tra phần AI với Supabase giả; mục này kiểm tra với Supabase thật.
 Sau bước 1–3, chạy `npm run dev` rồi làm trên http://localhost:8787:
@@ -83,6 +95,9 @@ Dừng `npm run dev` đang chạy (Ctrl+C) rồi chạy lại, vì thư mục `d
 1. Hỏi lại "Muốn mượn cáp HDMI thì làm sao?" trên file nội quy thử: mong đợi có [1]. Không cần nạp lại tài liệu cũ.
 2. Kéo 2–3 file bằng chuột từ File Explorer vào giữa cửa sổ, kèm một file sai loại. Máy tự động chỉ thử kéo bằng công cụ của trình duyệt.
 3. Mở app trên điện thoại (sau khi deploy): chọn file, đổi sáng/tối, đăng ký.
+4. Bấm **Mở** ở một file TXT hoặc MD đã tải lên từ trước: chữ tiếng Việt phải đúng, hiện trong khung bên phải.
+5. Tải một file mới, chờ vài giây: khung chat có 3 câu gợi ý riêng của file. Với file cũ, bấm **Tóm tắt** trong hàng tài liệu để tạo (mỗi file một lần, khoảng 20 neuron).
+6. Hỏi một câu, bấm **Sao chép** rồi dán thử vào chỗ khác; bấm **Lưu ghi chú**, tải lại trang, mở **Ghi chú** xem còn không; bấm **Xuất hội thoại** và mở file `.md` vừa tải.
 
 ## 5. Deploy lên Cloudflare (gói Free, subdomain workers.dev)
 ```bash

@@ -240,6 +240,7 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Đã chạy thật: check 243 test; E2E 39 + 24 + 32 + 51 + 43. Kịch bản notebook chạy lặp 9 lần đều đạt, sau khi sửa hai chỗ của chính kịch bản: chờ file tải về lâu hơn (trình duyệt ghi file có lúc quá 3 giây) và đo chiều cao nút không bị lệch bởi hiệu ứng trượt.
 
 ## Trạng thái để làm tiếp
-- Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
+- Đợt Giáng Sinh (prompt-giang-sinh.md) xong cả 6 giai đoạn, commit local, chưa push.
+- Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> 3c (chạy migration `guides_notes`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
 - Người dùng cho biết app đã chạy đúng với Supabase thật (trước đợt nâng cấp này).
-- Chưa kiểm tra: migration `profiles` trên Supabase thật, kéo thả bằng chuột và điện thoại thật, CPU trên Cloudflare, deploy.
+- Chưa kiểm tra: hai migration `profiles` và `guides_notes` trên Supabase thật; mở file TXT/MD, tóm tắt, ghi chú với Supabase thật; bộ nhớ tạm thật khi bấm Sao chép; kéo thả bằng chuột và điện thoại thật; CPU trên Cloudflare; deploy.
