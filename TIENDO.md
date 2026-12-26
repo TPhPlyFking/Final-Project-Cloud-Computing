@@ -233,6 +233,12 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Ô "Chọn tất cả" có ba trạng thái, hiện khi có từ 2 tài liệu.
 - Đã chạy thật: check 242 test; E2E 39 + 23 + 32 + 50 + 41. Kịch bản sao chép bắt nội dung ở lệnh chép, chưa đọc lại bộ nhớ tạm thật.
 
+### Đợt Giáng Sinh, giai đoạn 6: hiệu ứng động
+
+- Ba cột vào lần lượt (0/70/140 ms), 3 nút gợi ý hiện so le, nút "Hỏi" nhún khi gửi, dấu tích khi tải xong. Khung xem file đã trượt vào từ giai đoạn 1. Trên điện thoại đổi tab thì hiện ngay, không chờ.
+- Chỉ transform và opacity, 150–300 ms; máy bật giảm chuyển động thì tắt hết (`test/motion-css.test.ts` và e2e-ui canh).
+- Đã chạy thật: check 243 test; E2E 39 + 24 + 32 + 51 + 43. Kịch bản notebook chạy lặp 9 lần đều đạt, sau khi sửa hai chỗ của chính kịch bản: chờ file tải về lâu hơn (trình duyệt ghi file có lúc quá 3 giây) và đo chiều cao nút không bị lệch bởi hiệu ứng trượt.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
 - Người dùng cho biết app đã chạy đúng với Supabase thật (trước đợt nâng cấp này).

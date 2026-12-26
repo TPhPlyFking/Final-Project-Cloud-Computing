@@ -120,7 +120,8 @@ await runSections({
 
     await page.setViewport({ width: 390, height: 844 });
     await page.click('.tabs button[data-tab="chat"]');
-    const small = await page.$$eval(".suggestion", (es) => es.filter((e) => e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().right > 390).length);
+    // offsetHeight: chiều cao bố cục, không lệch số lẻ khi cột đang trượt vào.
+    const small = await page.$$eval(".suggestion", (es) => es.filter((e) => (e as HTMLElement).offsetHeight < 44 || e.getBoundingClientRect().right > 390).length);
     check("390: nút gợi ý cao ít nhất 44px, không tràn", small === 0 && (await visible(page, "#question")));
     await page.screenshot({ path: join(shots, "trong-390.png") });
     await page.setViewport({ width: 1440, height: 900 });
@@ -129,12 +130,14 @@ await runSections({
     await page.click(".suggestion");
     await page.waitForSelector(".msg.user", { timeout: 3000 });
     check("bấm gợi ý là hỏi luôn, chữ đang gõ còn nguyên", (await text(page, ".msg.user")) === GENERIC_QUESTIONS[0] && (await page.$eval("#question", (e) => (e as HTMLTextAreaElement).value)) === "đang gõ dở");
+    check("cột và gợi ý vào so le", (await page.evaluate(() => ["#col-docs", "#col-chat", "#col-sources"].map((s) => getComputedStyle(document.querySelector(s)!).animationDelay).join())) === "0s,0.07s,0.14s");
     check("có hội thoại thì màn hình trống biến mất", !(await visible(page, ".chat-empty")));
   },
   "Chưa chạy migration mới": async () => {
     await fetch(`${MOCK}/__test/options?guideTables=false`, { method: "POST" });
     await page.reload({ waitUntil: "networkidle0" });
     await page.waitForSelector(".suggestion", { timeout: 5000 });
+    check("3 nút gợi ý vào so le", (await page.$$eval(".suggestions li", (es) => es.map((e) => getComputedStyle(e).animationDelay).join())) === "0s,0.07s,0.14s");
     check("vẫn có 3 câu chung, không có thanh báo lỗi", (await page.$$(".suggestion")).length === 3 && !(await visible(page, "#global-error")));
     await fetch(`${MOCK}/__test/options?guideTables=true`, { method: "POST" });
   },
@@ -195,10 +198,10 @@ await runSections({
     check("bấm [1] thì cột phải về mục Nguồn", (await visible(page, "#source-1")) && !(await visible(page, "#pane-notes")));
 
     await page.click("#export-btn");
-    for (let i = 0; i < 30 && !readdirSync(downloads).some((f) => f.endsWith(".md")); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 150 && !readdirSync(downloads).some((f) => f.endsWith(".md")); i++) await new Promise((r) => setTimeout(r, 100));
     const file = readdirSync(downloads).find((f) => f.endsWith(".md")) ?? "";
     const md = file && existsSync(join(downloads, file)) ? readFileSync(join(downloads, file), "utf8") : "";
-    check("Xuất hội thoại: tên file có ngày, đúng tiếng Việt, kèm nguyên văn nguồn, bỏ câu lỗi", /^hoi-thoai-\d{4}-\d\d-\d\d\.md$/.test(file) && md.includes("## 1. Mấy giờ mở cửa?") && md.includes("> Phòng học nhóm mở cửa từ 7 giờ đến 21 giờ.") && md.includes("## 2. Có phở không?") && !md.includes("Câu bị lỗi?"), file || "không có file");
+    check("Xuất hội thoại: tên file có ngày, đúng tiếng Việt, kèm nguyên văn nguồn, bỏ câu lỗi", /^hoi-thoai-\d{4}-\d\d-\d\d\.md$/.test(file) && md.includes("## 1. Mấy giờ mở cửa?") && md.includes("> Phòng học nhóm mở cửa từ 7 giờ đến 21 giờ.") && md.includes("## 2. Có phở không?") && !md.includes("Câu bị lỗi?"), file || `thư mục tải về: [${readdirSync(downloads).join()}]`);
 
     await page.reload({ waitUntil: "networkidle0" });
     await page.click("#pane-notes-btn");
@@ -209,7 +212,7 @@ await runSections({
 
     await page.setViewport({ width: 390, height: 844 });
     await page.click('.tabs button[data-tab="sources"]');
-    const short = await page.$$eval("#col-sources button, .tabs button", (es) => es.filter((e) => e.checkVisibility() && (e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().right > 390)).map((e) => e.textContent));
+    const short = await page.$$eval("#col-sources button, .tabs button", (es) => es.filter((e) => e.checkVisibility() && ((e as HTMLElement).offsetHeight < 44 || e.getBoundingClientRect().right > 390)).map((e) => e.textContent));
     check("390: ba tab đều nằm trên một dòng", await page.$$eval(".tabs button", (es) => es.every((e) => e.getBoundingClientRect().height < 50)));
     check("390: xem được ghi chú, nút cao ít nhất 44px", (await visible(page, ".note")) && short.length === 0, short.join());
     await page.screenshot({ path: join(shots, "ghi-chu-390.png") });

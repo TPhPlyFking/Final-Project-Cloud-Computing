@@ -147,6 +147,7 @@ export function setupChat(switchToSources: () => void): (question: string) => vo
     announce(`${WAITING}…`);
     scrollToBottom();
     button.disabled = true;
+    button.classList.add("sent");
     try {
       const res = await api<AskResponse>("/api/ask", { method: "POST", body: { question, document_ids: ids } });
       if (!pending.isConnected) return; // đã đăng xuất trong lúc chờ
@@ -174,6 +175,7 @@ export function setupChat(switchToSources: () => void): (question: string) => vo
       announce(pending.textContent);
     } finally {
       button.disabled = false;
+      button.classList.remove("sent");
       scrollToBottom();
     }
   }

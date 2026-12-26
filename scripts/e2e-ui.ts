@@ -172,6 +172,7 @@ await runSections({
     });
     await ask(page, "Phòng máy mở cửa lúc nào?");
     await page.waitForSelector(".dots", { timeout: 2000 });
+    check("nút Hỏi nhún xuống khi gửi", await page.$eval("#ask-btn", (e) => getComputedStyle(e).animationName === "press"));
     check("lúc chờ: 'Đang đọc tài liệu' với ba chấm động", (await text(page, ".msg.bot.muted")) === "Đang đọc tài liệu..." && (await page.evaluate(() => document.querySelector(".dots i")!.getAnimations().length)) === 1);
     await page.screenshot({ path: join(shots, "waiting.png") });
     const typing = await measuring;

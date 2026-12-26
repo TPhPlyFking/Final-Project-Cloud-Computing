@@ -29,6 +29,12 @@ describe("chuyển động trong CSS", () => {
       expect(ms, v).toBeLessThanOrEqual(300);
     }
   });
+  it("cột và gợi ý vào so le: chờ không quá 150 ms và ẩn trong lúc chờ", () => {
+    expect(css).toMatch(/\.col, \.suggestions li \{ animation: rise [^;]+ backwards; \}/);
+    const delays = [...css.matchAll(/#col-(?:chat|sources), [^{]+\{ animation-delay: (\d+)ms/g)].map((m) => Number(m[1]));
+    expect(delays).toHaveLength(2);
+    expect(Math.max(...delays)).toBeLessThanOrEqual(150);
+  });
   it("tắt hết khi máy bật giảm chuyển động", () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{ animation: none !important; transition: none !important; \}/);
   });

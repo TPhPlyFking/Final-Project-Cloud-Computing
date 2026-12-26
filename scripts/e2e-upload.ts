@@ -92,6 +92,8 @@ await runSections({
     await page.screenshot({ path: join(shots, "upload-queue.png") });
     await page.waitForFunction(() => document.querySelectorAll(".doc-item .badge.ready").length === 3, { timeout: 20_000 });
     check("file lỗi không làm dừng các file khác: 3 file nạp xong", true);
+    const tick = await page.$eval('.upload-item[data-state="done"] .badge', (e) => [getComputedStyle(e, "::before").content, getComputedStyle(e, "::before").animationName].join(" ")).catch(() => "không thấy");
+    check("file tải xong có dấu tích hiện ra", tick.includes("✓") && tick.includes("tick"), tick);
     check("tài liệu mới có hiệu ứng trượt vào", (await page.$$(".doc-item.enter")).length === 3);
     const titles = await page.$$eval(".doc-item .doc-title", (els) => els.map((e) => e.textContent));
     check("danh sách có đúng 3 tài liệu", [...titles].sort().join() === "bai-giang.pdf,bai-hoc.md,ghi-chu.txt", titles.join());

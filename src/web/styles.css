@@ -241,7 +241,15 @@ button.cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; border-radius: 
 @keyframes settle { from { transform: scale(.98); } }
 @keyframes sweep { from { transform: scaleX(0); } }
 @keyframes dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
-.auth-intro, .auth-panel, .page, .app { animation: rise var(--slow) var(--ease); }
+@keyframes press { 40% { transform: scale(.92); } }
+@keyframes tick { from { opacity: 0; transform: scale(.3) rotate(-25deg); } }
+.auth-intro, .auth-panel, .page { animation: rise var(--slow) var(--ease); }
+/* Vào lần lượt. "backwards": trong lúc chờ tới lượt thì chưa hiện, tránh hiện rồi mới nhảy. */
+.col, .suggestions li { animation: rise var(--slow) var(--ease) backwards; }
+#col-chat, .suggestions li:nth-child(2) { animation-delay: 70ms; }
+#col-sources, .suggestions li:nth-child(3) { animation-delay: 140ms; }
+#ask-btn.sent { animation: press var(--slow) var(--ease); }
+.upload-item[data-state="done"] .badge::before { content: "✓"; content: "✓" / ""; display: inline-block; margin-right: .3rem; font-weight: 700; animation: tick 300ms var(--ease); }
 .doc-item.enter, .upload-item { animation: slide-in var(--slow) var(--ease); }
 .msg, .source { animation: rise var(--fast) var(--ease); }
 .viewer[open] { animation: slide-panel var(--slow) var(--ease); }
@@ -283,6 +291,7 @@ button.cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; border-radius: 
   .tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
   .tabs button:hover:not(:disabled) { background: var(--subtle); color: var(--accent); transform: none; }
   .col { display: none; padding: .9rem; }
+  #col-chat, #col-sources { animation-delay: 0s; } /* đổi tab thì hiện ngay */
   #col-chat { border: 0; }
   .col.active { display: flex; }
 }
