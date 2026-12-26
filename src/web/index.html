@@ -4,14 +4,28 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Mini Notebook</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <!-- Biểu tượng: Lucide (giấy phép ISC) -->
+    <svg width="0" height="0" class="sr-only" aria-hidden="true">
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M8 21h8M12 17v4" /></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></symbol>
+    </svg>
     <header class="topbar">
-      <strong class="brand">Mini Notebook</strong>
+      <strong class="brand">Mini <span>Notebook</span></strong>
       <span id="user-email" class="muted"></span>
-      <button id="profile-btn" class="link" type="button" hidden>Hồ sơ</button>
-      <button id="logout-btn" class="link" type="button" hidden>Đăng xuất</button>
+      <div class="theme" role="radiogroup" aria-label="Màu giao diện">
+        <label title="Sáng"><input type="radio" name="theme" value="light" /><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span class="sr-only">Sáng</span></label>
+        <label title="Tối"><input type="radio" name="theme" value="dark" /><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span class="sr-only">Tối</span></label>
+        <label title="Theo máy"><input type="radio" name="theme" value="system" checked /><svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg><span class="sr-only">Theo máy</span></label>
+      </div>
+      <button id="profile-btn" class="link" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span>Hồ sơ</span></button>
+      <button id="logout-btn" class="link" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg><span>Đăng xuất</span></button>
     </header>
 
     <p id="global-error" class="banner error" role="alert" hidden></p>
@@ -26,6 +40,15 @@
       <section class="auth-intro">
         <h1>Hỏi đáp trên tài liệu của bạn</h1>
         <p class="muted">Tải PDF, TXT hoặc MD lên, đặt câu hỏi, nhận câu trả lời kèm trích dẫn đúng file, đúng trang.</p>
+        <!-- Ví dụ minh họa, lấy từ tài liệu mẫu trong eval/ -->
+        <div class="example" aria-hidden="true">
+          <div class="ex-msg user">Phòng máy Hải Âu có bao nhiêu máy tính để bàn?</div>
+          <div class="ex-msg bot">Phòng máy Hải Âu có 46 máy tính để bàn <span class="ex-cite">[1]</span>.</div>
+          <div class="ex-source">
+            <div class="ex-head">[1] quy-che-phong-may.pdf · trang 1</div>
+            <div class="source-mark"><p class="source-text">Phòng máy Hải Âu nằm ở tầng 4, nhà C7, có 46 máy tính để bàn và 2 máy in dùng chung.</p></div>
+          </div>
+        </div>
       </section>
 
       <section id="login-screen" class="auth-panel" aria-labelledby="login-title">
@@ -181,6 +204,7 @@
       <section id="col-chat" class="col" aria-label="Hỏi đáp">
         <h2>Hỏi đáp</h2>
         <div id="messages" class="messages" aria-live="polite"></div>
+        <p class="chat-empty">Chọn tài liệu, rồi đặt câu hỏi ở ô bên dưới.</p>
         <form id="ask-form" class="ask">
           <textarea id="question" rows="2" placeholder="Đặt câu hỏi về các tài liệu đã chọn…" required></textarea>
           <div class="row">

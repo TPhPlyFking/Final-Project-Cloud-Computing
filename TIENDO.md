@@ -167,6 +167,12 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Đã chạy thật: `npm run check` (25 file / 155 test, build), E2E 39 + 21 + 31. **Chưa kiểm tra:** trigger và bảng profiles trên Supabase thật.
 - Hạn chế: thông tin đăng ký nằm cả trong metadata của tài khoản (`auth.users.raw_user_meta_data`), và sửa hồ sơ không cập nhật bản metadata đó. App chỉ đọc từ `profiles`.
 
+### Giai đoạn 3: chế độ tối — XONG
+- `public/theme.js` (nạp đồng bộ trong `<head>`, đặt màu trước khi vẽ) + `theme.ts` (nút Sáng / Tối / Theo máy, nhớ bằng localStorage, đồng bộ giữa các tab). Đổi màu mượt bằng View Transition (hòa opacity 200 ms, trong lúc đó chưa nhận bấm chuột).
+- `styles.css` viết lại, mọi màu nằm trong biến. `test/contrast.test.ts` tính tương phản cho cả hai chế độ (chữ ≥ 4,5:1, viền ô nhập ≥ 3:1), chặn tông tím và chặn mã màu viết ngoài khối biến.
+- Biểu tượng SVG lấy theo bộ Lucide, đặt trong HTML, không tải từ ngoài.
+- Đã chạy thật: `npm run check` (26 file / 196 test, build), E2E 39 + 21 + 31 + 10 (`scripts/e2e-ui.ts`). Kiểm tra không chớp bằng cách chặn JavaScript chính: màu vẫn đúng.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 4 (thử `npm run dev` với Supabase thật) -> 5 (deploy) -> 6.
 - Chưa kiểm tra: Supabase thật, CPU trên Cloudflare, deploy.

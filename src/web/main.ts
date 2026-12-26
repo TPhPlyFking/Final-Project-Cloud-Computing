@@ -6,6 +6,7 @@ import { clearDocuments, refreshDocuments, setDeleteHandler, setOpenHandler } fr
 import { openOriginal, removeOriginal } from "./storage";
 import { resetUploads, uploadFiles } from "./upload";
 import { setupDropzone } from "./dropzone";
+import { setupTheme } from "./theme";
 import { resetChat, setupChat } from "./chat";
 import { setupPasswordReveal } from "./forms";
 import { checkProfile, openProfile, resetProfile, setupProfile } from "./profile";
@@ -88,6 +89,7 @@ export function switchTab(tab: "docs" | "chat" | "sources"): void {
 }
 
 async function start(): Promise<void> {
+  setupTheme();
   setupTabs();
   setupDocuments();
   setupPasswordReveal();

@@ -10,7 +10,7 @@ export function renderSources(citations: Citation[]): void {
     list.append(
       el("li", { className: "source", attrs: { id: `source-${c.n}` } }, [
         el("div", { className: "source-head", text: `[${c.n}] ${c.title} · trang ${c.page}` }),
-        el("p", { className: "source-text", text: c.content }),
+        el("div", { className: "source-mark" }, [el("p", { className: "source-text", text: c.content })]),
         el("span", { className: "muted small", text: `Độ tương đồng: ${(c.similarity * 100).toFixed(0)}%` }),
       ]),
     );
