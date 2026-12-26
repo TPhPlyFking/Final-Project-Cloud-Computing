@@ -4,11 +4,23 @@ import { api } from "./api";
 import { $, $as, el } from "./dom";
 import { selectedDocumentIds } from "./documents";
 import { highlightSource, renderSources } from "./sources";
+import { typeOut } from "./typewriter";
 import type { AskResponse, Citation } from "./types";
 
 function scrollToBottom(): void {
   const box = $("messages");
   box.scrollTop = box.scrollHeight;
+}
+
+/** Vùng riêng cho trình đọc màn hình: đọc câu hoàn chỉnh đúng một lần, không đọc từng chữ đang hiện dần. */
+function announce(message: string): void {
+  $("chat-live").textContent = message;
+}
+
+const WAITING = "Đang đọc tài liệu";
+function waitingNodes(): Node[] {
+  const dots = el("span", { className: "dots", attrs: { "aria-hidden": "true" } }, [el("i", { text: "." }), el("i", { text: "." }), el("i", { text: "." })]);
+  return [document.createTextNode(WAITING), dots];
 }
 
 /** Tách câu trả lời thành chữ thường và nút trích dẫn. */
@@ -32,6 +44,7 @@ export function answerNodes(answer: string, citations: Citation[], onCite: (n: n
 /** Xóa hội thoại khi đổi người dùng: người đăng nhập sau không được thấy nội dung của người trước. */
 export function resetChat(): void {
   $("messages").replaceChildren();
+  announce("");
   $as("ask-form", HTMLFormElement).reset();
   $("question-count").textContent = `0/${LIMITS.maxQuestionChars}`;
   renderSources([]);
@@ -62,13 +75,16 @@ export function setupChat(switchToSources: () => void): void {
     renderSources([]); // câu hỏi mới: bỏ nguồn của câu trước, kể cả khi câu này bị lỗi
     const ids = selectedDocumentIds();
     if (ids.length === 0) {
-      messages.append(el("div", { className: "msg bot error", text: "Hãy chọn ít nhất một tài liệu đã sẵn sàng ở cột Tài liệu." }));
+      const reason = "Hãy chọn ít nhất một tài liệu đã sẵn sàng ở cột Tài liệu.";
+      messages.append(el("div", { className: "msg bot error", text: reason }));
+      announce(reason);
       scrollToBottom();
       return;
     }
     messages.append(el("div", { className: "msg user", text: question }));
-    const pending = el("div", { className: "msg bot muted", text: "Đang tìm trong tài liệu…" });
+    const pending = el("div", { className: "msg bot muted" }, waitingNodes());
     messages.append(pending);
+    announce(`${WAITING}…`);
     scrollToBottom();
     input.value = "";
     updateCount();
@@ -89,9 +105,12 @@ export function setupChat(switchToSources: () => void): void {
         pending.append(el("div", { className: "muted small", text: "Lưu ý: câu trả lời không kèm trích dẫn hợp lệ, hãy kiểm tra lại." }));
       }
       renderSources(res.citations);
+      announce(pending.textContent ?? "");
+      typeOut(pending);
     } catch (err) {
       pending.className = "msg bot error";
       pending.textContent = err instanceof Error ? err.message : "Không trả lời được, vui lòng thử lại.";
+      announce(pending.textContent);
     } finally {
       button.disabled = false;
       scrollToBottom();

@@ -1,5 +1,6 @@
 // Cột "Nguồn": nguyên văn đoạn trích (lấy từ database), tên file, số trang.
 import { $, el } from "./dom";
+import { prefersReducedMotion } from "./typewriter";
 import type { Citation } from "./types";
 
 export function renderSources(citations: Citation[]): void {
@@ -22,5 +23,5 @@ export function highlightSource(n: number): void {
   const target = document.getElementById(`source-${n}`);
   if (!target) return;
   target.classList.add("highlight");
-  target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "nearest" });
 }

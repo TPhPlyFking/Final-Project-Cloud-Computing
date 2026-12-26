@@ -173,6 +173,16 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Biểu tượng SVG lấy theo bộ Lucide, đặt trong HTML, không tải từ ngoài.
 - Đã chạy thật: `npm run check` (26 file / 196 test, build), E2E 39 + 21 + 31 + 10 (`scripts/e2e-ui.ts`). Kiểm tra không chớp bằng cách chặn JavaScript chính: màu vẫn đúng.
 
+### Giai đoạn 4: Giao diện và hiệu ứng động
+
+- Lấy nguyên tắc của skill `design-taste-frontend` (một hệ màu, nút, bo góc; rê và nhấn có phản hồi), không dùng phần dành cho trang quảng cáo.
+- Màn hình vào nhẹ một lần, tài liệu mới trượt vào danh sách, lớp phủ kéo thả, bút dạ quang quét qua đoạn được trích, đổi màu hòa mượt. Chỉ animate transform và opacity, 150–300 ms (`test/motion-css.test.ts` kiểm).
+- Chờ trả lời có ba chấm động; câu trả lời hiện dần tối đa 1,8 giây, bấm vào là hiện hết. Khung chat không đổi chiều cao khi chữ đang hiện. Trình đọc màn hình đọc câu hoàn chỉnh từ vùng riêng `#chat-live`.
+- `prefers-reduced-motion`: không gõ chữ, không animation.
+- Lỗi tìm thấy và đã sửa: câu kết thúc bằng [1] để lại một phần tử "chưa hiện" không bao giờ được dọn; ở bề rộng 390, tab khi rê hoặc vừa chạm có chữ xanh trên nền xanh (tương phản 1,2–1,4:1). Lỗi thứ hai nhìn ảnh mới thấy, nay E2E rê vào từng nút và đo tương phản ở cả hai chế độ.
+- Đã chạy thật: `npm run check` 27 file, 201 test; E2E 39 + 23 + 31 + 35 kiểm tra trên Edge với Supabase giả; đã xem ảnh 1440 và 390.
+- Chưa kiểm tra: điện thoại thật, trình đọc màn hình thật (chỉ kiểm tra nội dung vùng thông báo).
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 4 (thử `npm run dev` với Supabase thật) -> 5 (deploy) -> 6.
 - Chưa kiểm tra: Supabase thật, CPU trên Cloudflare, deploy.

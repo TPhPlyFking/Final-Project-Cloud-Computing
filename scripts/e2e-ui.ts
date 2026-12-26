@@ -1,7 +1,7 @@
 // E2E giao diện: sáng/tối, hiệu ứng, bề rộng 1440 và 390. Cần `npm run mock:supabase` và `npm run dev:mock`.
 import { join } from "node:path";
 import type { Page } from "puppeteer-core";
-import { APP, MOCK, check, finish, launch, openPage, runSections, shots } from "./e2e-lib.ts";
+import { APP, MOCK, check, finish, launch, login, openPage, runSections, shots, text, visible } from "./e2e-lib.ts";
 
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
 const pickTheme = async (page: Page, value: string) => {
@@ -9,6 +9,56 @@ const pickTheme = async (page: Page, value: string) => {
   await new Promise((r) => setTimeout(r, 350)); // chờ hòa màu xong
 };
 const systemTheme = (page: Page, value: "light" | "dark") => page.emulateMediaFeatures([{ name: "prefers-color-scheme", value }]);
+
+/** Trả lời giả cho /api/ask (chạy không có Workers AI), chậm lại để thấy trạng thái chờ. */
+const LONG = "Phòng máy mở cửa từ 7 giờ đến 21 giờ. ".repeat(20).trim();
+const answer = (body: string) => ({
+  answer: body,
+  found: true,
+  citations: [{ n: 1, document_id: "d", title: "quy-che-phong-may.pdf", page: 2, content: "Phòng máy mở cửa từ 7 giờ đến 21 giờ, thứ Hai đến thứ Sáu.", similarity: 0.71 }],
+});
+async function mockAnswers(p: Page, body: string, delay: number): Promise<void> {
+  await p.setRequestInterception(true);
+  p.on("request", (r) => {
+    if (!r.url().endsWith("/api/ask")) return void r.continue();
+    setTimeout(() => void r.respond({ status: 200, contentType: "application/json", body: JSON.stringify(answer(body)) }), delay);
+  });
+}
+/** Chờ hiệu ứng hữu hạn chạy xong (để đo màu và chụp ảnh đúng trạng thái cuối). */
+const settled = (p: Page) => p.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)).then(() => undefined));
+/** Rê chuột vào từng nút đang hiện, trả về các nút có chữ tương phản dưới 4,5:1 với nền thật phía sau. */
+async function hardToReadOnHover(p: Page): Promise<string[]> {
+  const bad: string[] = [];
+  for (const button of await p.$$("button:not(:disabled)")) {
+    if (!(await button.isVisible())) continue;
+    await button.hover();
+    await settled(p);
+    const { name, ratio } = await button.evaluate((e) => {
+      const rgb = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number);
+      const light = (value: string) => {
+        const [r = 0, g = 0, b = 0] = rgb(value).map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      let behind: Element | null = e;
+      while (behind && rgb(getComputedStyle(behind).backgroundColor)[3] === 0) behind = behind.parentElement;
+      const [hi = 1, lo = 1] = [light(getComputedStyle(e).color), light(getComputedStyle(behind ?? document.body).backgroundColor)].sort((a, b) => b - a);
+      return { name: e.textContent!.trim(), ratio: (hi + 0.05) / (lo + 0.05) };
+    });
+    if (ratio < 4.5) bad.push(`${name} ${ratio.toFixed(1)}`);
+  }
+  return bad;
+}
+const ask = async (p: Page, question: string) => {
+  await p.type("#question", question);
+  await p.click("#ask-btn");
+};
+async function seedDocuments(titles: string[]): Promise<void> {
+  const token = await (await fetch(`${MOCK}/__test/token/a`)).text();
+  for (const title of titles) {
+    await fetch(`${APP}/api/documents`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ title, file_type: "pdf" }) });
+  }
+  await fetch(`${MOCK}/__test/ready`, { method: "POST" });
+}
 
 await fetch(`${MOCK}/__test/reset`, { method: "POST" });
 const browser = await launch();
@@ -49,8 +99,117 @@ await runSections({
     }));
     check("không có script hay style nội tuyến", await p.evaluate(() => document.querySelectorAll("script:not([src]), style, [style], [onclick]").length === 0));
     await context.close();
+    await page.bringToFront(); // trang nằm nền thì trình duyệt ngừng requestAnimationFrame
   },
-  "Ảnh chụp hai chế độ, hai bề rộng": async () => {
+  "Câu trả lời hiện dần": async () => {
+    await pickTheme(page, "light");
+    await seedDocuments(["quy-che-phong-may.pdf", "bai-giang-dien-toan-dam-may-chuong-1-tong-quan.pdf"]);
+    await login(page);
+    await page.waitForSelector(".doc-item .badge.ready", { timeout: 5000 });
+    check("mở app: tài liệu có sẵn không chạy hiệu ứng thêm mới", (await page.$$(".doc-item.enter")).length === 0);
+    await mockAnswers(page, `${LONG} [1]`, 700);
+    // Phép đo chạy sẵn trong trang từ trước khi hỏi, để máy bận cũng không bỏ lỡ lúc bắt đầu gõ.
+    const measuring = page.evaluate(async () => {
+      const waitUntil = performance.now() + 15_000;
+      while (!document.querySelector(".unseen") && performance.now() < waitUntil) await new Promise((r) => setTimeout(r, 5));
+      const start = performance.now();
+      const msg = document.querySelector<HTMLElement>(".msg.bot")!;
+      const live = document.querySelector("#chat-live")!;
+      const heights = new Set<number>();
+      const spoken = new Set<string>();
+      const seen: number[] = [];
+      while (document.querySelector(".unseen") && performance.now() < start + 5000) {
+        heights.add(msg.offsetHeight);
+        spoken.add(live.textContent ?? "");
+        seen.push((msg.firstChild as Text).data.length);
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      return { ms: performance.now() - start, heights: heights.size, spoken: [...spoken], growing: seen.every((n, i) => i === 0 || n >= seen[i - 1]!) && new Set(seen).size > 5, full: msg.textContent };
+    });
+    await ask(page, "Phòng máy mở cửa lúc nào?");
+    await page.waitForSelector(".dots", { timeout: 2000 });
+    check("lúc chờ: 'Đang đọc tài liệu' với ba chấm động", (await text(page, ".msg.bot.muted")) === "Đang đọc tài liệu..." && (await page.evaluate(() => document.querySelector(".dots i")!.getAnimations().length)) === 1);
+    await page.screenshot({ path: join(shots, "waiting.png") });
+    const typing = await measuring;
+    check("chữ hiện dần, xong trong 2 giây", typing.growing && typing.ms > 500 && typing.ms <= 2000, `${Math.round(typing.ms)} ms`);
+    check("khung trả lời không đổi chiều cao khi đang hiện", typing.heights === 1, String(typing.heights));
+    check("trình đọc màn hình chỉ nhận câu hoàn chỉnh, một lần", typing.spoken.length === 1 && typing.spoken[0] === `${LONG} [1]` && !(await page.$("#messages[aria-live]")), JSON.stringify(typing.spoken).slice(0, 100));
+    check("hiện xong: đủ chữ, không còn phần ẩn", typing.full === `${LONG} [1]`);
+
+    const skipping = page.evaluate(async () => {
+      const waitUntil = performance.now() + 15_000;
+      while (!document.querySelector(".unseen") && performance.now() < waitUntil) await new Promise((r) => setTimeout(r, 5));
+      const before = document.querySelectorAll(".unseen").length;
+      [...document.querySelectorAll<HTMLElement>(".msg.bot")].at(-1)!.click();
+      return { before, after: document.querySelectorAll(".unseen").length };
+    });
+    await ask(page, "Hỏi lần nữa");
+    const skipped = await skipping;
+    check("bấm vào câu trả lời thì hiện hết ngay", skipped.before > 0 && skipped.after === 0, JSON.stringify(skipped));
+    const marks = await page.evaluate(() => {
+      document.querySelector<HTMLButtonElement>(".msg.bot .cite")!.click();
+      return document.querySelector(".source.highlight .source-mark")!.getAnimations({ subtree: true }).length;
+    });
+    check("bấm [1]: đoạn nguồn được tô bút dạ quang", marks === 1);
+    await new Promise((r) => setTimeout(r, 400));
+  },
+  "Bố cục 1440 và 390, hai chế độ": async () => {
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const cut = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("button, input:not(.theme input, .upload input), textarea")].filter((e) => {
+          const box = e.getBoundingClientRect();
+          return e.checkVisibility() && (box.left < 0 || box.right > window.innerWidth + 0.5);
+        }).length,
+      );
+    for (const mode of ["light", "dark"]) {
+      await page.setViewport({ width: 1440, height: 900 });
+      await pickTheme(page, mode);
+      check(`1440 ${mode}: không tràn ngang, không nút nào bị cắt`, (await overflow()) <= 0 && (await cut()) === 0);
+      const wide = await hardToReadOnHover(page);
+      check(`1440 ${mode}: rê vào nút nào cũng đọc được chữ`, wide.length === 0, wide.join(", "));
+      await page.screenshot({ path: join(shots, `app-1440-${mode}.png`) });
+      await page.setViewport({ width: 390, height: 844 });
+      for (const tab of ["docs", "chat", "sources"]) {
+        await page.click(`.tabs button[data-tab="${tab}"]`);
+        check(`390 ${mode} ${tab}: không tràn ngang, không nút nào bị cắt`, (await overflow()) <= 0 && (await cut()) === 0);
+        await settled(page);
+        await page.screenshot({ path: join(shots, `app-390-${mode}-${tab}.png`) });
+      }
+      const narrow = await hardToReadOnHover(page);
+      check(`390 ${mode}: rê vào nút nào cũng đọc được chữ`, narrow.length === 0, narrow.join(", "));
+    }
+    const small = await page.evaluate(() => {
+      document.querySelector<HTMLButtonElement>('.tabs button[data-tab="docs"]')!.click();
+      return [...document.querySelectorAll<HTMLElement>("button")].filter((e) => e.checkVisibility() && (e.offsetHeight < 44 || e.offsetWidth < 44)).map((e) => `${e.textContent}: ${e.offsetWidth}x${e.offsetHeight}`);
+    });
+    check("390: mọi nút ở cột Tài liệu cao và rộng từ 44px", small.length === 0, small.join(", "));
+    await page.click("#profile-btn");
+    await page.waitForFunction(() => document.querySelector("#profile-message")?.textContent?.includes("chưa có hồ sơ"), { timeout: 5000 });
+    check("390: trang Hồ sơ không tràn ngang", (await overflow()) <= 0 && (await cut()) === 0);
+    await settled(page);
+    await page.screenshot({ path: join(shots, "profile-390-dark.png") });
+    await page.click("#logout-btn");
+    await page.waitForSelector("#auth-view:not([hidden])", { timeout: 5000 });
+    await page.click("#to-signup");
+    check("390: màn hình Đăng ký không tràn ngang", (await overflow()) <= 0 && (await cut()) === 0);
+    await settled(page);
+    await page.screenshot({ path: join(shots, "signup-390-dark.png") });
+  },
+  "Giảm chuyển động": async () => {
+    const calm = await openPage(browser);
+    await calm.page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    await login(calm.page);
+    await calm.page.waitForSelector(".doc-item .badge.ready", { timeout: 5000 });
+    await mockAnswers(calm.page, `${LONG} [1]`, 200);
+    await ask(calm.page, "Hỏi");
+    await calm.page.waitForSelector(".msg.bot .cite", { timeout: 3000 });
+    check("không gõ chữ, không animation nào chạy", (await calm.page.$$(".unseen")).length === 0 && (await calm.page.evaluate(() => document.getAnimations().length)) === 0);
+    check("nội dung vẫn hiện đủ", (await visible(calm.page, ".msg.bot .cite")) && (await text(calm.page, ".msg.bot")).endsWith("[1]"));
+    errors.push(...calm.errors);
+  },
+  "Ảnh chụp màn hình đăng nhập": async () => {
+    await page.click("#to-login");
     for (const width of [1440, 390]) {
       await page.setViewport({ width, height: width === 390 ? 844 : 900 });
       for (const mode of ["light", "dark"]) {

@@ -92,6 +92,7 @@ await runSections({
     await page.screenshot({ path: join(shots, "upload-queue.png") });
     await page.waitForFunction(() => document.querySelectorAll(".doc-item .badge.ready").length === 3, { timeout: 20_000 });
     check("file lỗi không làm dừng các file khác: 3 file nạp xong", true);
+    check("tài liệu mới có hiệu ứng trượt vào", (await page.$$(".doc-item.enter")).length === 3);
     const titles = await page.$$eval(".doc-item .doc-title", (els) => els.map((e) => e.textContent));
     check("danh sách có đúng 3 tài liệu", [...titles].sort().join() === "bai-giang.pdf,bai-hoc.md,ghi-chu.txt", titles.join());
     const tooLong = (await uploadRows(page)).find((r) => r.name === "qua-dai.pdf");
@@ -115,6 +116,13 @@ await runSections({
     const chooser = page.waitForFileChooser({ timeout: 3000 });
     await page.keyboard.press("Space");
     check("mở hộp chọn file bằng bàn phím", (await chooser.catch(() => null)) !== null);
+  },
+  "Danh sách cập nhật khi đang dùng bàn phím": async () => {
+    await page.focus(".doc-item:last-child input");
+    const before = (await page.$$(".doc-item")).length;
+    await drag(page, [md], 700, 400);
+    await page.waitForFunction((n) => document.querySelectorAll(".doc-item .badge.ready").length === n, { timeout: 10_000 }, before + 1);
+    check("con trỏ vẫn ở ô chọn của tài liệu cũ", await page.evaluate(() => document.activeElement === document.querySelector(".doc-item:last-child input")));
   },
   "Kéo thả thư mục": async () => {
     await drag(page, [folder], 700, 400);

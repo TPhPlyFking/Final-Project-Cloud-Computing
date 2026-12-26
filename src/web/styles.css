@@ -143,7 +143,7 @@ progress:indeterminate::-moz-progress-bar { width: 0; }
 .messages { flex: 1; display: flex; flex-direction: column; gap: .8rem; overflow: auto; }
 .messages:empty { display: none; }
 .chat-empty { flex: 1; display: grid; place-content: center; text-align: center; color: var(--muted); }
-.messages:not(:empty) + .chat-empty { display: none; }
+.messages:not(:empty) ~ .chat-empty { display: none; }
 /* ex-*: ví dụ minh họa ở màn hình đăng nhập, cùng kiểu nhưng tách tên để không lẫn với hội thoại thật. */
 .msg, .ex-msg { padding: .7rem .95rem; border-radius: var(--radius); max-width: min(95%, 44rem); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ex-msg { width: fit-content; }
@@ -172,6 +172,26 @@ button.cite, .ex-cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; borde
 .drop-frame strong { font-size: 1.9rem; color: var(--accent); }
 
 /* ---------------------------------------------------------------- Chuyển động */
+/* Chỉ transform và opacity, 150–300 ms (test/motion-css.test.ts canh). Ba chấm chờ là vòng lặp duy nhất. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes settle { from { transform: scale(.98); } }
+@keyframes sweep { from { transform: scaleX(0); } }
+@keyframes dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+.auth-intro, .auth-panel, .page, .app { animation: rise var(--slow) var(--ease); }
+.doc-item.enter, .upload-item { animation: slide-in var(--slow) var(--ease); }
+.msg, .source { animation: rise var(--fast) var(--ease); }
+.drop-overlay { animation: fade var(--fast) var(--ease); }
+.drop-frame { animation: settle var(--fast) var(--ease); }
+.source.highlight .source-mark::before { animation: sweep 300ms var(--ease); }
+.dots i { display: inline-block; font-style: normal; font-weight: 700; animation: dot 1200ms infinite; }
+.dots i:nth-child(2) { animation-delay: 150ms; }
+.dots i:nth-child(3) { animation-delay: 300ms; }
+.unseen { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 /* Đổi sáng/tối: hòa hai ảnh chụp bằng opacity (theme.ts). */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
 
@@ -193,6 +213,7 @@ button.cite, .ex-cite { min-height: 0; padding: 0 .35rem; margin: 0 .1rem; borde
   .tabs { display: flex; border-bottom: 1px solid var(--line); background: var(--panel); }
   .tabs button { flex: 1; min-height: 2.9rem; border-radius: 0; background: none; color: var(--muted); border-bottom: 3px solid transparent; }
   .tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tabs button:hover:not(:disabled) { background: var(--subtle); color: var(--accent); transform: none; }
   .col { display: none; padding: .9rem; }
   #col-chat { border: 0; }
   .col.active { display: flex; }
