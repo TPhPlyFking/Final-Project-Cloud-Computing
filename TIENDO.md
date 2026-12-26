@@ -1,6 +1,6 @@
 # Tiến độ
 
-Đề bài: `prompt-claude-code.md` (trong yêu cầu gọi là "prompt.md").
+Đề bài gốc và hai bản yêu cầu nâng cấp đã làm xong, các file đó đã được dọn khỏi thư mục (26/12/2026).
 Ghi chú: "chạy thật" = đã chạy lệnh và thấy kết quả; "chưa kiểm tra" = chưa có tài khoản/dữ liệu thật.
 
 ## Giới hạn đã tra trên tài liệu chính thức (23/12/2026)
@@ -151,7 +151,7 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Đã chạy thật: `npm run check` (21 file / 127 test, build), `npm run e2e` 39/39. Các lượt thử dùng ước tính 5.000–6.000 neuron (tính theo số token, chưa xem dashboard).
 - **Chưa kiểm tra:** Supabase thật, CPU trên Cloudflare, deploy.
 
-## (q) Nâng cấp theo prompt-nang-cap.md — bắt đầu 26/12/2026
+## (q) Nâng cấp giao diện, hồ sơ, trích dẫn — 26/12/2026
 ### Giai đoạn 1: kéo thả file — XONG
 - `src/web/dropzone.ts`: nhận file thả ở bất kỳ đâu trên cửa sổ, có lớp phủ; chưa đăng nhập thì không nhận và trình duyệt không tự mở file; báo khi thả cả thư mục. Lớp phủ tự ẩn nếu 1 giây không còn `dragover` (hủy kéo có thể không có `dragleave`).
 - `src/web/upload-queue.ts` (không dính DOM, có test) + `upload.ts`: nhiều file, xử lý lần lượt, mỗi file một dòng riêng (tên, tiến độ, trạng thái, lý do lỗi). File lỗi không dừng file sau. Đăng xuất thì dừng hàng đợi.
@@ -194,7 +194,7 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Còn lại: 1/72 câu dẫn nhầm đoạn; câu hỏi tiếng Anh thường được đáp bằng tiếng Việt, có lúc báo không tìm thấy (có từ trước).
 - Đã cập nhật README, `docs/kien-truc.md`, `docs/bao-cao.md`, VIECCUAMINH (mục 4b).
 
-### Đợt Giáng Sinh (prompt-giang-sinh.md), giai đoạn 1: xem file TXT/MD trong app
+### Đợt Giáng Sinh, giai đoạn 1: xem file TXT/MD trong app
 
 - Nguyên nhân chữ "PhÃ²ng há»c": signed URL của Storage trả file không kèm bảng mã nên trình duyệt đoán sai. Nay "Mở" với TXT/MD tải file về, giải mã bằng `decodeText`, hiện bằng `textContent` trong khung `src/web/viewer.ts`. Không đụng tới file đã lưu nên file tải lên trước đó cũng đúng. PDF vẫn mở tab mới.
 - `scripts/e2e-notebook.ts` (mới, hỏng trên code cũ): đúng nguyên văn, UTF-16, mã cũ, mất file gốc, thẻ HTML chỉ là chữ, Esc, PDF.
@@ -247,11 +247,11 @@ Lần đọc yêu cầu trước mình chỉ thấy phần tuyết rơi; bản h
 - Xuân: cánh đào và hoa mai. Hạ: đom đóm (nền tối), lá xanh và nắng nhẹ (nền sáng). Thu: lá vàng xoay. Đông: tuyết, chỉ ở nền tối. Từ 15 đến 31/12 thêm cây thông.
 - Nút chiếc lá trên thanh đầu mở menu: bật/tắt và Tự động / Xuân / Hạ / Thu / Đông, nhớ lựa chọn. Giảm chuyển động thì không có hạt, chỉ còn hình tĩnh.
 - Chữ đạt AA: nền sáng dùng hạt màu nhạt (`test/seasons.test.ts` tính từng màu), nền tối lót nền cho mọi chữ trần (E2E quét cả trang).
-- Test và E2E bắt được khi làm: 5 màu hạt nhạt chưa đủ tương phản, và thanh đầu tràn ngang ở bề rộng 390 khi chưa đăng nhập. Đã sửa.
+- Test và E2E bắt được khi làm: 4 màu hạt nhạt chưa đủ tương phản, và thanh đầu tràn ngang ở bề rộng 390 khi chưa đăng nhập. Đã sửa.
 - Đã chạy thật: check 250 test; E2E 39 + 24 + 32 + 39 + 43 + 30 (phần tuyết chuyển từ e2e-ui sang `scripts/e2e-season.ts`); đã xem ảnh 4 mùa ở hai nền. Đổi tháng được thử bằng cách chỉnh đồng hồ trong trình duyệt.
 
 ## Trạng thái để làm tiếp
-- Đợt Giáng Sinh (prompt-giang-sinh.md) xong cả 6 giai đoạn, commit local, chưa push.
+- Đợt nâng cấp và đợt Giáng Sinh (gồm trang trí 4 mùa) đã xong hết, commit local, chưa push.
 - Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> 3c (chạy migration `guides_notes`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
 - Người dùng cho biết app đã chạy đúng với Supabase thật (trước đợt nâng cấp này).
 - Chưa kiểm tra: hai migration `profiles` và `guides_notes` trên Supabase thật; mở file TXT/MD, tóm tắt, ghi chú với Supabase thật; bộ nhớ tạm thật khi bấm Sao chép; kéo thả bằng chuột và điện thoại thật; CPU trên Cloudflare; deploy.
