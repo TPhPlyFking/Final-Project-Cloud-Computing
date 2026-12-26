@@ -4,7 +4,7 @@ import { acceptRestored, hasNoDiacritics } from "../src/worker/diacritics";
 import type { AppEnv } from "../src/worker/config";
 import { handleRequest } from "../src/worker/index";
 import { FakeSupabase, TOKEN_A } from "./fake-supabase";
-import { fakeEmbedding } from "./fake-ai";
+import { fakeEmbedding, labelsIn } from "./fake-ai";
 import { installFake, makeEnv } from "./helpers";
 
 describe("hasNoDiacritics", () => {
@@ -58,7 +58,7 @@ describe("POST /api/ask với câu hỏi không dấu", () => {
       }
       const user = (inputs.messages as { content: string }[]).at(-1)!.content;
       llmPrompts.push(user);
-      if (user.includes("<tai_lieu>")) return { response: "Mười một người [1]." };
+      if (user.includes("<tai_lieu>")) return { response: `Mười một người [${labelsIn(user)[0]}].` };
       if (restored instanceof Error) throw restored;
       return { response: restored };
     };

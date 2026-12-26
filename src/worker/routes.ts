@@ -1,7 +1,7 @@
 import { CHUNK_INDEX_STRIDE, LIMITS } from "../shared/limits";
 import { embedTexts, generateText } from "./ai";
 import { chunkText } from "./chunk";
-import { NOT_FOUND_ANSWER, buildMessages, cleanCitations, isNotFoundAnswer, toCitations } from "./citations";
+import { NOT_FOUND_ANSWER, buildCiteAgainMessages, buildMessages, cleanCitations, isNotFoundAnswer, toCitations } from "./citations";
 import type { ChunkInsert } from "./db";
 import { acceptRestored, buildRestoreMessages, hasNoDiacritics } from "./diacritics";
 import { authenticate, extractBearer, type AuthContext } from "./auth";
@@ -140,6 +140,7 @@ add("DELETE", "/api/documents/:id", async (ctx) => {
 /**
  * Hỏi đáp: embedding câu hỏi -> match_documents (lọc tài liệu + ngưỡng trong SQL) -> LLM -> hậu kiểm trích dẫn.
  * Không có đoạn nào đạt ngưỡng thì trả lời ngay, KHÔNG gọi LLM (tiết kiệm neuron, tránh bịa).
+ * Câu trả lời thiếu nguồn hợp lệ thì nhờ LLM viết lại đúng một lần; app không tự gắn nguồn.
  * Ngoại lệ: câu hỏi không có dấu nào được LLM thêm dấu rồi tìm lại đúng một lần (xem diacritics.ts).
  */
 add("POST", "/api/ask", async (ctx) => {
@@ -166,10 +167,18 @@ add("POST", "/api/ask", async (ctx) => {
   }
   if (matches.length === 0) return json({ answer: NOT_FOUND_ANSWER, found: false, citations: [] });
 
-  const raw = await generateText(ctx.env.AI, config.llmModel, buildMessages(question, matches), config.llmMaxTokens);
+  const messages = buildMessages(question, matches);
+  const raw = await generateText(ctx.env.AI, config.llmModel, messages, config.llmMaxTokens);
   if (isNotFoundAnswer(raw)) return json({ answer: NOT_FOUND_ANSWER, found: false, citations: [] });
-  const { answer, cited } = cleanCitations(raw, matches.length);
-  return json({ answer, found: true, citations: toCitations(cited, matches) });
+  let result = cleanCitations(raw, matches.length);
+  if (result.cited.length === 0) {
+    // Lưới an toàn: gọi thêm đúng một lần; lỗi hoặc vẫn thiếu nguồn thì giữ câu đầu, giao diện hiện lời nhắc kiểm tra lại.
+    const again = await generateText(ctx.env.AI, config.llmModel, buildCiteAgainMessages(messages, result.answer, matches.length), config.llmMaxTokens).catch(() => "");
+    if (isNotFoundAnswer(again)) return json({ answer: NOT_FOUND_ANSWER, found: false, citations: [] });
+    const second = cleanCitations(again, matches.length);
+    if (second.cited.length > 0) result = second;
+  }
+  return json({ answer: result.answer, found: true, citations: toCitations(result.cited, matches) });
 });
 
 export async function route(request: Request, env: AppEnv): Promise<Response> {

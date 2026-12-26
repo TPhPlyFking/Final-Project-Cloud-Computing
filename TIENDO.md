@@ -183,6 +183,18 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Đã chạy thật: `npm run check` 27 file, 201 test; E2E 39 + 23 + 31 + 35 kiểm tra trên Edge với Supabase giả; đã xem ảnh 1440 và 390.
 - Chưa kiểm tra: điện thoại thật, trình đọc màn hình thật (chỉ kiểm tra nội dung vùng thông báo).
 
+### Giai đoạn 5: Câu trả lời thiếu nguồn và tài liệu
+
+- Lỗi "Muốn mượn cáp HDMI thì làm sao?": model không quên nguồn mà ghi `[3]` theo **mục 3** của file nội quy, app chỉ có đoạn 1 nên bỏ đi. Với tài liệu có từ 3 đoạn, `[3]` lại được coi là hợp lệ và dẫn nhầm nguồn (đo với AI thật: 4/12 câu).
+- Đã thử và loại: nhắc "kết thúc mỗi câu bằng số đoạn", dặn "số mục không phải số nguồn", nhãn `[S1]` (đều vẫn sai); nhãn `[A]` (sai khi mục đánh bằng chữ).
+- Cách sửa: nhãn đoạn là mã hai chữ (`SOURCE_LABELS` trong `src/worker/citations.ts`) kèm danh sách nhãn hợp lệ ở cuối prompt. Worker đổi nhãn thành [1], [2] cho người dùng và bỏ mọi `[số]` model tự viết. Vẫn thiếu nguồn thì nhờ LLM viết lại đúng một lần; app không tự gắn nguồn. Khi viết lại mà model thấy không đoạn nào có ý đó thì báo không tìm thấy.
+- 5 test mới trong `test/ask.test.ts` đều hỏng trên code cũ. Test trích dẫn cũ đổi đầu vào từ `[1]` sang nhãn vì định dạng LLM trả về đã đổi, kỳ vọng phía người dùng giữ nguyên.
+- Đã chạy thật với Workers AI (26/12/2026, Supabase giả): câu HDMI và 4 câu cùng loại trên đúng file gây lỗi đều có nguồn; 71/72 câu đúng nguồn khi đổi vị trí đoạn; viết lại đúng 11/11, 3/3 câu bịa bị từ chối; `e2e:ai` 35/35; bộ 15 câu: có dấu 15/15, không dấu 14/15 (bằng lần đo 24/12).
+- Đã chạy thật: `npm run check` 27 file, 208 test; E2E 39 + 23 + 31 + 35.
+- Còn lại: 1/72 câu dẫn nhầm đoạn; câu hỏi tiếng Anh thường được đáp bằng tiếng Việt, có lúc báo không tìm thấy (có từ trước).
+- Đã cập nhật README, `docs/kien-truc.md`, `docs/bao-cao.md`, VIECCUAMINH (mục 4b).
+
 ## Trạng thái để làm tiếp
-- Người dùng làm: VIECCUAMINH 4 (thử `npm run dev` với Supabase thật) -> 5 (deploy) -> 6.
-- Chưa kiểm tra: Supabase thật, CPU trên Cloudflare, deploy.
+- Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
+- Người dùng cho biết app đã chạy đúng với Supabase thật (trước đợt nâng cấp này).
+- Chưa kiểm tra: migration `profiles` trên Supabase thật, kéo thả bằng chuột và điện thoại thật, CPU trên Cloudflare, deploy.

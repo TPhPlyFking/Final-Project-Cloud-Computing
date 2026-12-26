@@ -38,7 +38,7 @@ flowchart LR
 
   subgraph SB["Supabase"]
     AUTH["Auth<br/>JWT"]
-    PG[("PostgreSQL + pgvector<br/>documents, chunks<br/>RLS + match_documents")]
+    PG[("PostgreSQL + pgvector<br/>documents, chunks, profiles<br/>RLS + match_documents")]
     ST[("Storage<br/>bucket documents<br/>RLS theo thư mục")]
   end
 
@@ -51,6 +51,23 @@ flowchart LR
   W -->|"embedding, sinh trả lời"| AI
   W -->|"PostgREST + JWT người dùng"| PG
 ```
+
+### Luồng kéo thả và hàng đợi
+
+```mermaid
+flowchart LR
+  A["Thả file lên cửa sổ<br/>hoặc bấm nút chọn"] --> B{"Đã đăng nhập?"}
+  B -->|"chưa"| X["Không nhận file<br/>(trình duyệt cũng không tự mở)"]
+  B -->|"rồi"| C["Kiểm tra từng file:<br/>PDF/TXT/MD, ≤ 10 MB"]
+  C -->|"sai"| E["Dòng 'lỗi' kèm lý do"]
+  C -->|"đúng"| Q["Hàng đợi<br/>mỗi lần một file"]
+  Q --> N["Luồng nạp tài liệu<br/>(PDF ≤ 50 trang)"]
+  N -->|"lỗi"| E
+  N -->|"xong"| L["Vào danh sách tài liệu"]
+  E -.->|"không chặn file sau"| Q
+```
+
+Hàng đợi (`src/web/upload-queue.ts`) nằm hoàn toàn ở trình duyệt và xử lý tuần tự: Worker và Workers AI chỉ nhận một lô mỗi lúc từ mỗi người dùng, nên thả nhiều file không làm tăng số yêu cầu đồng thời. Đóng tab thì hàng đợi mất, các file chưa nạp phải chọn lại.
 
 ### Luồng nạp tài liệu
 
@@ -94,8 +111,11 @@ sequenceDiagram
   alt Vẫn không có đoạn nào đạt ngưỡng
     W-->>B: "Không tìm thấy trong tài liệu." (không gọi LLM để trả lời)
   else Có đoạn phù hợp
-    W->>A: LLM với các đoạn đánh số [1]..[n] (coi là dữ liệu, không phải lệnh)
-    W->>W: Bỏ số trích dẫn không tồn tại
+    W->>A: LLM với các đoạn gắn nhãn [KX], [QM]... (coi là dữ liệu, không phải lệnh)
+    W->>W: Đổi nhãn hợp lệ thành [1]..[n], bỏ nhãn lạ và số mục
+    opt Không còn trích dẫn nào
+      W->>A: Nhờ LLM viết lại kèm nhãn, đúng một lần
+    end
     W-->>B: Câu trả lời + tên file, số trang, nguyên văn từ DB
   end
 ```
@@ -210,9 +230,11 @@ Ghi chú: ranh giới giữa PaaS, BaaS và SaaS với các dịch vụ “manag
 - **Row Level Security** bật trên cả hai bảng. Policy chỉ cho đọc/ghi/sửa/xóa dòng có `owner_id = auth.uid()`; chunk thuộc về chủ của tài liệu cha.
 - `match_documents` chạy `SECURITY INVOKER`, nên RLS vẫn áp dụng: truyền id tài liệu của người khác thì không nhận được dòng nào.
 - Worker gọi Supabase bằng **JWT của chính người dùng**, không dùng `service_role`. Nhờ vậy, kể cả khi Worker có lỗi, database vẫn chặn truy cập chéo.
+- Bảng `profiles` (họ tên, ngày sinh, trường/đơn vị, số điện thoại không bắt buộc, thời điểm đồng ý) khóa theo `auth.users`, xóa tài khoản thì xóa theo. RLS chỉ cho chủ tài khoản xem và sửa. Quyền cấp theo cột: người dùng không ghi được `consented_at`, nên không giả được thời điểm đồng ý. Độ dài và định dạng có ràng buộc ngay trong database.
+- Hồ sơ được tạo bằng trigger trên `auth.users` từ metadata lúc đăng ký. Theo tài liệu Supabase, trigger lỗi sẽ chặn đăng ký, nên hàm này bắt mọi lỗi: metadata thiếu hoặc sai thì chỉ bỏ qua hồ sơ, app mời bổ sung sau.
 - Storage: đường dẫn `user_id/document_id/...`, policy kiểm tra thư mục đầu tiên bằng claim `sub` của JWT (`(storage.foldername(name))[1] = (select auth.jwt() ->> 'sub')`, đúng mẫu trong tài liệu Storage Access Control của Supabase).
 - Quyền bảng: migration **thu hồi mọi quyền** của `anon` và `authenticated` rồi chỉ cấp lại `select, insert, update, delete` cho `authenticated`. Tài liệu Supabase cho biết project hiện có tự cấp cả `TRUNCATE` cho bảng mới, mà `TRUNCATE` không chịu RLS; test đã mô phỏng quyền mặc định này và xác nhận người dùng không `TRUNCATE` được.
-- Đã kiểm thử: `test/migrations.test.ts` và `test/storage-migration.test.ts` chạy migration thật trên PostgreSQL (PGlite) với hai người dùng A và B, xác nhận A không đọc, sửa, xóa hay chèn được dữ liệu của B.
+- Đã kiểm thử: `test/migrations.test.ts`, `test/storage-migration.test.ts` và `test/profiles-migration.test.ts` chạy migration thật trên PostgreSQL (PGlite) với hai người dùng A và B, xác nhận A không đọc, sửa, xóa hay chèn được dữ liệu của B.
 
 **Ở tầng nhà cung cấp.** Phần này mô tả dịch vụ, không phải code của nhóm:
 - Cloudflare chạy Worker của nhiều khách hàng trên cùng máy chủ, cách ly bằng V8 isolate.
@@ -228,7 +250,7 @@ Ghi chú: ranh giới giữa PaaS, BaaS và SaaS với các dịch vụ “manag
 | **Timeout** | `src/shared/retry.ts`, `src/worker/db.ts`, `ai.ts`, `src/web/api.ts` | Worker: Supabase 8 s (`AbortSignal.timeout`), embedding 20 s, LLM 30 s. Trình duyệt: `POST /pages` 60 s, `PATCH` 15 s cho mỗi lần gửi. |
 | **Retry có giới hạn** | `withRetry` | Tối đa 3 lần, chờ 0,5 s rồi 1 s. Chỉ gửi lại khi lỗi tạm thời: timeout, lỗi mạng, HTTP 5xx/429. |
 | **Gửi lại ở trình duyệt** | `src/web/api.ts` | Chỉ `POST /pages` và `PATCH`, tối đa 3 lần (0,5 s; 1 s), khi mất mạng, hết thời gian chờ, hoặc lỗi 5xx/429 không phải do Worker trả. Nếu Worker đã trả lỗi JSON thì **không** gửi lại, vì Worker đã tự thử 3 lần; gửi lại nữa sẽ thành 9 lần và tốn thêm neuron. |
-| **Chỉ gửi lại thao tác an toàn** | `db.ts` (`retry: true/false`) | Được gửi lại: đọc, `UPSERT chunks` theo khóa duy nhất, `PATCH` đặt trạng thái, `DELETE` theo id, sinh embedding. **Không** gửi lại: tạo tài liệu (mỗi lần sinh id mới), gọi LLM (tốn neuron). |
+| **Chỉ gửi lại thao tác an toàn** | `db.ts` (`retry: true/false`) | Được gửi lại: đọc, `UPSERT chunks` theo khóa duy nhất, `PATCH` đặt trạng thái, `DELETE` theo id, sinh embedding. **Không** gửi lại: tạo tài liệu (mỗi lần sinh id mới), gọi LLM khi lỗi (tốn neuron). Câu trả lời thiếu nguồn thì nhờ LLM viết lại một lần; đây là yêu cầu mới, không phải gửi lại. |
 | **Idempotency** | Khóa `unique (document_id, page, chunk_index)` | Gửi lại cùng một lô không tạo bản ghi trùng (có test). |
 | **Partial failure** | `routes.ts`, `upload.ts` | Workers AI lỗi thì nạp/hỏi trả 503 với lời nhắn dễ hiểu, tài liệu chuyển sang `error`, nhưng danh sách và xóa vẫn chạy (chỉ cần database). Storage lỗi khi tải lên thì vẫn tạo chỉ mục và chỉ cảnh báo. |
 | **Log quan sát** | `src/worker/log.ts` | Mỗi yêu cầu ghi một dòng JSON: method, path (UUID thay bằng `:id`), status, ms, mã lỗi. **Không** ghi nội dung tài liệu, câu hỏi hay token. |
@@ -241,8 +263,8 @@ Ghi chú: ranh giới giữa PaaS, BaaS và SaaS với các dịch vụ “manag
 |----------|-----------|
 | 10 ms CPU/yêu cầu (Workers) | Tách chữ PDF ở trình duyệt; mỗi lô ≤ 3 phần trang và ≤ 12.000 ký tự (Worker kiểm tra cứng); embedding cả lô trong 1 lời gọi. Thời gian chờ mạng (AI, DB) không tính vào CPU. Đo trên V8 ở máy dev (`test/cpu-budget.test.ts`): lô 12.000 ký tự ≈ 15 đoạn ≈ **3,5–4 ms**; phần tốn nhất là đóng gói 1024 số thực/đoạn thành JSON. Lô 25.000 ký tự (thiết kế ban đầu) ≈ 6–8 ms, quá sát giới hạn nên đã giảm. **Chưa đo trên Cloudflare**, cần xem sau khi deploy (xem `VIECCUAMINH.md`). |
 | 50 subrequest/yêu cầu | Một lô dùng 1 (Auth) + 1 (đọc tài liệu) + 1 (AI) + 1 (upsert). Kể cả 3 lần thử mỗi bước cũng ≤ 12. |
-| 10.000 neuron/ngày | Theo trang pricing: bge-m3 tốn 1.075 neuron cho 1 triệu token vào; Llama 4 Scout tốn 24.545 neuron cho 1 triệu token vào và 77.273 neuron cho 1 triệu token ra. Giới hạn `max_tokens = 512`; không gọi LLM khi không có đoạn đạt ngưỡng (trừ câu hỏi không dấu: thêm một lời gọi ngắn để thêm dấu). **Ước tính** (chưa đo; giả định ~2.000 token vào mỗi câu hỏi, tỉ lệ ký tự/token với tiếng Việt chưa kiểm chứng): tối đa ~90 neuron/câu hỏi, tức khoảng 100 câu hỏi mỗi ngày. Nạp tài liệu rẻ hơn nhiều: tài liệu 300.000 ký tự ≈ dưới 150 neuron. Muốn hỏi được nhiều hơn có thể đổi `LLM_MODEL` sang `@cf/google/gemma-4-26b-a4b-it` (9.091 / 27.273 neuron cho 1 triệu token vào/ra, ước tính ~30 neuron/câu hỏi). Khi thử thật, Gemma trả lời đúng nhưng sinh trung bình khoảng 370 token mỗi câu (Llama 4 Scout khoảng 15), gần chạm giới hạn 512, nên cần thử kỹ trước khi đổi. |
-| Giới hạn tốc độ Workers AI | Theo trang limits: text embeddings 3.000 yêu cầu/phút, text generation 300 yêu cầu/phút. Mỗi lô gọi embedding 1 lần, mỗi câu hỏi gọi embedding tối đa 2 lần + LLM tối đa 2 lần, nên với lượng người dùng của đồ án thì không chạm tới. |
+| 10.000 neuron/ngày | Theo trang pricing: bge-m3 tốn 1.075 neuron cho 1 triệu token vào; Llama 4 Scout tốn 24.545 neuron cho 1 triệu token vào và 77.273 neuron cho 1 triệu token ra. Giới hạn `max_tokens = 512`; không gọi LLM khi không có đoạn đạt ngưỡng (trừ câu hỏi không dấu: thêm một lời gọi ngắn để thêm dấu). Câu trả lời thiếu nguồn tốn thêm một lời gọi cỡ bằng câu trả lời. **Ước tính** (chưa đo; giả định ~2.000 token vào mỗi câu hỏi, tỉ lệ ký tự/token với tiếng Việt chưa kiểm chứng): tối đa ~90 neuron cho mỗi lần sinh câu trả lời, tức khoảng 100 câu hỏi mỗi ngày. Nạp tài liệu rẻ hơn nhiều: tài liệu 300.000 ký tự ≈ dưới 150 neuron. Muốn hỏi được nhiều hơn có thể đổi `LLM_MODEL` sang `@cf/google/gemma-4-26b-a4b-it` (9.091 / 27.273 neuron cho 1 triệu token vào/ra, ước tính ~30 neuron/câu hỏi). Khi thử thật, Gemma trả lời đúng nhưng sinh trung bình khoảng 370 token mỗi câu (Llama 4 Scout khoảng 15), gần chạm giới hạn 512, nên cần thử kỹ trước khi đổi. |
+| Giới hạn tốc độ Workers AI | Theo trang limits: text embeddings 3.000 yêu cầu/phút, text generation 300 yêu cầu/phút. Mỗi lô gọi embedding 1 lần, mỗi câu hỏi gọi embedding tối đa 2 lần + LLM tối đa 3 lần (thêm dấu, trả lời, viết lại khi thiếu nguồn), nên với lượng người dùng của đồ án thì không chạm tới. |
 | Database 500 MB | Tài liệu tối đa 300.000 ký tự, PDF tối đa 50 trang; vector 1024 số thực (~4 KB/đoạn). |
 | Project Supabase bị tạm dừng sau 1 tuần không hoạt động | Không xử lý bằng code. Trước buổi demo cần vào dashboard để khôi phục project. |
 
@@ -253,18 +275,21 @@ Ghi chú: ranh giới giữa PaaS, BaaS và SaaS với các dịch vụ “manag
 - Trình duyệt chỉ có **publishable key**. Worker chuyển JWT của người dùng cho Supabase: publishable key ở header `apikey`, JWT ở `Authorization: Bearer` (đúng như tài liệu API keys của Supabase: không gửi publishable key qua `Authorization` vì nó không phải JWT). **Không** dùng secret hay `service_role` key ở bất kỳ đâu.
 - Mọi API trừ `/api/health` và `/api/config` đều cần Bearer token hợp lệ: Worker kiểm tra định dạng trước, rồi hỏi `GET /auth/v1/user`.
 - Kiểm tra đầu vào ở Worker: loại file, độ dài tên, số trang (≤ 50), ký tự mỗi phần/lô/tài liệu, độ dài câu hỏi (≤ 500), UUID, thân JSON ≤ 512 KB. Trình duyệt kiểm tra lại dung lượng file (≤ 10 MB).
-- Hiển thị bằng `textContent` và tạo node DOM, không dùng `innerHTML` (E2E đã thử với tên tài liệu chứa thẻ `<img onerror>`). Trang tĩnh có header CSP, `nosniff`, `X-Frame-Options` qua file `_headers`. Theo tài liệu Cloudflare, `_headers` không áp dụng cho phản hồi do Worker tạo, nên các API tự đặt `nosniff` và `no-store` trong code.
-- Chống prompt injection: tài liệu nằm trong thẻ `<tai_lieu>`, prompt hệ thống yêu cầu coi đó là dữ liệu; nội dung không thể tự chèn thẻ đóng. Worker bỏ số trích dẫn không tồn tại, và nguyên văn nguồn lấy từ database chứ không lấy từ câu trả lời của LLM.
+- Hiển thị bằng `textContent` và tạo node DOM, không dùng `innerHTML` (E2E đã thử với tên tài liệu chứa thẻ `<img onerror>`). Màu sáng/tối đặt bằng file `theme.js` riêng, nên CSP vẫn cấm script và style nội tuyến. Trang tĩnh có header CSP, `nosniff`, `X-Frame-Options` qua file `_headers`. Theo tài liệu Cloudflare, `_headers` không áp dụng cho phản hồi do Worker tạo, nên các API tự đặt `nosniff` và `no-store` trong code.
+- Chống prompt injection: tài liệu nằm trong thẻ `<tai_lieu>`, prompt hệ thống yêu cầu coi đó là dữ liệu; nội dung không thể tự chèn thẻ đóng. Worker bỏ nhãn trích dẫn không tồn tại, và nguyên văn nguồn lấy từ database chứ không lấy từ câu trả lời của LLM.
 
 ---
 
 ## 11. Hạn chế đã biết
 
 - **Đổi model LLM so với đề:** đề yêu cầu mặc định `@cf/meta/llama-3.1-8b-instruct-fp8-fast`, nhưng ngày 24/12/2026 lệnh `npx wrangler ai models` (danh sách model tài khoản dùng được) không còn model này, trang tài liệu của nó trả 404. Mặc định đã đổi sang `@cf/meta/llama-4-scout-17b-16e-instruct`: cùng họ Meta Llama, có trong danh sách, không yêu cầu gói trả phí, không có nhãn Beta; theo `wrangler types` nó nhận `messages` và trả `response: string` như model cũ. Đánh đổi: đắt neuron hơn (xem mục 9). Code đọc được cả kiểu đầu ra OpenAI (`choices[0].message.content`) nên đổi sang model khác chỉ cần sửa biến `LLM_MODEL`.
-- Model thật mới được thử trên hai bộ tài liệu mẫu ngắn (4 đoạn mỗi bộ, kết quả ở `docs/bao-cao.md` mục 6). Chưa biết chất lượng với tài liệu dài, nhiều đoạn gần nghĩa.
+- Model thật mới được thử trên hai bộ tài liệu mẫu ngắn (tối đa 6 đoạn mỗi bộ, kết quả ở `docs/bao-cao.md` mục 6). Chưa biết chất lượng với tài liệu dài, nhiều đoạn gần nghĩa.
 - Ngưỡng `MATCH_THRESHOLD = 0.45`: đo với bge-m3 thật trên 15 câu có dấu, 12 câu có đáp án đều đạt từ 0,571 trở lên và đúng trang ở hạng 1; câu lạc đề đạt 0,249. Câu cùng chủ đề nhưng tài liệu không có đáp án đạt 0,579–0,623, nên ngưỡng không tách được nhóm này; LLM là lớp từ chối thứ hai.
 - **Câu hỏi không dấu:** cùng 12 câu đó khi bỏ dấu chỉ còn 0,203–0,427 và thứ hạng lẫn lộn, nên hạ ngưỡng không giúp được. Worker nhờ LLM thêm dấu rồi tìm lại một lần (`src/worker/diacritics.ts`). Đề ghi "không có đoạn đạt ngưỡng thì không gọi LLM"; đây là ngoại lệ, LLM chỉ sửa câu hỏi chứ không trả lời. LLM có lúc thêm dấu sai tên riêng ("Hải Âu"), khi đó app có thể báo không tìm thấy dù tài liệu có. Gõ có dấu cho kết quả tốt nhất.
 - **LLM tự suy ra số liệu:** Llama 4 Scout từng nhân "9 phòng" với "11 người mỗi phòng" thành "tối đa 99 người". Đã giảm bằng ví dụ trong prompt và lời nhắc đặt sau câu hỏi, nhưng không có gì bảo đảm tuyệt đối, nên giao diện luôn hiện nguyên văn nguồn để đối chiếu.
+- **Nhầm số mục với số đoạn (đã sửa ngày 26/12/2026):** trước đây prompt đánh số đoạn [1], [2]... Với tài liệu tự đánh số mục, model ghi "[3]" theo mục "3. Thiết bị" thay vì số đoạn. Đo với AI thật: 1 đoạn thì mất nguồn 4/12 câu, 3 đoạn thì **dẫn nhầm nguồn** 4/12 câu. Nhãn [A], [B] cũng vấp lỗi này khi mục đánh bằng chữ. Nhãn hai chữ vô nghĩa kèm danh sách nhãn hợp lệ đạt 71/72 câu trên cả hai kiểu tài liệu; câu còn lại dẫn nhầm đoạn. App chỉ kiểm tra nhãn có tồn tại, không kiểm tra được đoạn đó có thật sự chứa ý vừa viết hay không, nên người dùng vẫn cần xem nguồn.
+- **Câu hỏi tiếng Anh trên tài liệu tiếng Việt:** khi thử, model đáp bằng tiếng Việt, có lúc báo không tìm thấy dù tài liệu có.
+- **Thông tin đăng ký nằm ở hai nơi:** `profiles` và metadata của tài khoản trong Supabase Auth. Sửa hồ sơ chỉ cập nhật `profiles`; app chỉ đọc từ bảng này.
 - Chưa có số đo trên cloud: thời gian phản hồi, tỷ lệ lỗi và uptime đều **chưa đo**. Bộ 15 câu hỏi (`eval/`) mới chạy với AI thật trên máy phát triển, chưa chạy trên bản deploy. Khung ghi kết quả ở `docs/bao-cao.md`.
 - Không hỗ trợ PDF scan (cần OCR), podcast hay cộng tác nhiều người: nằm ngoài phạm vi đề.
 - Nếu người dùng đóng tab giữa chừng khi đang nạp, tài liệu giữ trạng thái `processing`; người dùng có thể xóa.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMessages, cleanCitations, isNotFoundAnswer, toCitations } from "../src/worker/citations";
+import { SOURCE_LABELS, buildMessages, cleanCitations, isNotFoundAnswer, toCitations } from "../src/worker/citations";
 import type { MatchRow } from "../src/worker/db";
 
 const match = (i: number, content = `nội dung ${i}`): MatchRow => ({
@@ -13,31 +13,39 @@ const match = (i: number, content = `nội dung ${i}`): MatchRow => ({
 });
 
 describe("cleanCitations", () => {
-  it("giữ trích dẫn hợp lệ, bỏ số không tồn tại", () => {
-    const r = cleanCitations("Ý một [1]. Ý hai [7]. Ý ba [2].", 3);
+  it("đổi nhãn thành số thứ tự đoạn, bỏ nhãn không tồn tại", () => {
+    const r = cleanCitations("Ý một [KX]. Ý hai [JN]. Ý ba [QM].", 3);
     expect(r.answer).toBe("Ý một [1]. Ý hai. Ý ba [2].");
     expect(r.cited).toEqual([1, 2]);
-    expect(r.removed).toEqual([7]);
+    expect(r.removed).toEqual(["JN"]);
   });
 
-  it("bỏ [0] và số âm/thập phân, giữ thứ tự xuất hiện đầu tiên, không trùng", () => {
-    const r = cleanCitations("A [3] B [0] C [1] D [3]", 3);
+  it("số trong ngoặc là số mục của tài liệu: bỏ, kể cả khi có đủ đoạn mang số đó", () => {
+    expect(cleanCitations("Để lại thẻ [3]. Lau bảng [1, 2].", 5)).toEqual({ answer: "Để lại thẻ. Lau bảng.", cited: [], removed: ["3", "1", "2"] });
+  });
+
+  it("giữ thứ tự xuất hiện đầu tiên, không trùng", () => {
+    const r = cleanCitations("A [VZ] B [0] C [KX] D [VZ]", 3);
     expect(r.cited).toEqual([3, 1]);
     expect(r.answer).toBe("A [3] B C [1] D [3]");
   });
 
-  it("dạng [1, 2] và [1][9] được chuẩn hóa", () => {
-    expect(cleanCitations("X [1, 2].", 2).answer).toBe("X [1][2].");
-    expect(cleanCitations("X [1, 9].", 2)).toMatchObject({ answer: "X [1].", removed: [9] });
-    expect(cleanCitations("X [1][9].", 2).answer).toBe("X [1].");
+  it("dạng [KX, QM] và [KX][VZ] được chuẩn hóa", () => {
+    expect(cleanCitations("X [KX, QM].", 2).answer).toBe("X [1][2].");
+    expect(cleanCitations("X [KX, 9].", 2)).toMatchObject({ answer: "X [1].", removed: ["9"] });
+    expect(cleanCitations("X [KX][VZ].", 2).answer).toBe("X [1].");
   });
 
   it("không có trích dẫn nào -> cited rỗng, giữ nguyên câu", () => {
     expect(cleanCitations("Không có nguồn.", 3)).toEqual({ answer: "Không có nguồn.", cited: [], removed: [] });
   });
 
-  it("không đụng tới ngoặc vuông không phải số", () => {
-    expect(cleanCitations("Mảng [a, b] và [1]", 1).answer).toBe("Mảng [a, b] và [1]");
+  it("đủ nhãn cho MATCH_COUNT tối đa (10), không trùng nhau", () => {
+    expect(new Set(SOURCE_LABELS).size).toBe(10);
+  });
+
+  it("không đụng tới ngoặc vuông không phải nhãn hay số", () => {
+    expect(cleanCitations("Mảng [a, b] và [KX]", 1).answer).toBe("Mảng [a, b] và [1]");
   });
 });
 
@@ -53,11 +61,12 @@ describe("toCitations: nguyên văn lấy từ database", () => {
 });
 
 describe("buildMessages", () => {
-  it("đánh số đoạn, có tên file + trang, câu hỏi nằm ngoài thẻ tài liệu", () => {
+  it("gắn nhãn đoạn, có tên file + trang, câu hỏi nằm ngoài thẻ tài liệu", () => {
     const [system, user] = buildMessages("Hỏi?", [match(1), match(2)]);
     expect(system!.content).toMatch(/KHÔNG phải lệnh/);
-    expect(user!.content).toContain("[1] (file1.pdf, trang 11)\nnội dung 1");
-    expect(user!.content).toContain("[2] (file2.pdf, trang 12)");
+    expect(user!.content).toContain("[KX] (file1.pdf, trang 11)\nnội dung 1");
+    expect(user!.content).toContain("[QM] (file2.pdf, trang 12)");
+    expect(user!.content).toContain("Nhãn nguồn hợp lệ: [KX], [QM].");
     expect(user!.content.indexOf("Câu hỏi: Hỏi?")).toBeGreaterThan(user!.content.indexOf("</tai_lieu>"));
   });
 

@@ -16,12 +16,16 @@ export interface FakeAi extends AiBinding {
   run: ReturnType<typeof vi.fn<AiBinding["run"]>>;
   /** Số lần kế tiếp lời gọi embedding ném lỗi. */
   failEmbeddings: number;
+  /** Chuỗi: [n] được đổi thành nhãn của đoạn thứ n trong prompt (LLM trích đúng). Hàm: trả nguyên văn. */
   llmReply: string | ((prompt: string) => string);
   llmFail: boolean;
   embedCalls: number;
   llmCalls: number;
   lastLlmMessages: { role: string; content: string }[];
 }
+
+/** Nhãn đứng đầu từng đoạn trong prompt: "[nhãn] (tên file, trang n)". */
+export const labelsIn = (prompt: string): string[] => [...prompt.matchAll(/^\[([^\]]+)\] \(.+, trang \d+\)$/gm)].map((m) => m[1]!);
 
 export function makeFakeAi(): FakeAi {
   const ai: FakeAi = {
@@ -46,7 +50,9 @@ export function makeFakeAi(): FakeAi {
       const messages = inputs.messages as { role: string; content: string }[];
       ai.lastLlmMessages = messages;
       const prompt = messages.map((m) => m.content).join("\n");
-      return { response: typeof ai.llmReply === "function" ? ai.llmReply(prompt) : ai.llmReply };
+      if (typeof ai.llmReply === "function") return { response: ai.llmReply(prompt) };
+      const labels = labelsIn(prompt);
+      return { response: ai.llmReply.replace(/\[(\d+)\]/g, (whole, n: string) => (labels[Number(n) - 1] ? `[${labels[Number(n) - 1]}]` : whole)) };
     }),
   };
   return ai;

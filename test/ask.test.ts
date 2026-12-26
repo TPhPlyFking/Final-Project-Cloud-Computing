@@ -4,7 +4,7 @@ import { handleRequest } from "../src/worker/index";
 import { extractGeneratedText } from "../src/worker/ai";
 import type { AppEnv } from "../src/worker/config";
 import { FakeSupabase, TOKEN_A, TOKEN_B } from "./fake-supabase";
-import { fakeEmbedding, makeFakeAi, type FakeAi } from "./fake-ai";
+import { fakeEmbedding, labelsIn, makeFakeAi, type FakeAi } from "./fake-ai";
 import { installFake, makeEnv } from "./helpers";
 
 let fake: FakeSupabase;
@@ -82,6 +82,57 @@ describe("POST /api/ask", () => {
     expect(r.body.citations.map((c) => c.n)).toEqual([1]);
   });
 
+  describe("tài liệu có đánh số mục (lỗi câu hỏi mượn cáp HDMI)", () => {
+    const DOC_RULES = "aaaaaaaa-0000-4000-8000-000000000003";
+    const QUESTION = "Muốn mượn cáp HDMI thì làm sao?";
+    beforeEach(() =>
+      addDoc(DOC_RULES, "user-a", "noi-quy.txt", [
+        "1. Thiết bị. 2. Muốn mượn cáp HDMI thì để lại thẻ sinh viên tại quầy.",
+        "5. Muốn trả cáp HDMI thì làm sao: đem tới quầy.",
+      ]),
+    );
+
+    it("model ghi số mục [2] thay cho nhãn đoạn -> không được dẫn sang đoạn thứ 2", async () => {
+      ai.llmReply = () => "Để lại thẻ sinh viên tại quầy [2].";
+      const r = await ask(QUESTION, [DOC_RULES]);
+      expect(labelsIn(ai.lastLlmMessages[1]!.content)).toHaveLength(2); // cả 2 đoạn đều có mặt nên [2] trông như hợp lệ
+      expect(r.body.answer).toBe("Để lại thẻ sinh viên tại quầy.");
+      expect(r.body.citations).toEqual([]);
+    });
+
+    it("thiếu nguồn thì nhờ model viết lại đúng một lần, lấy nhãn do model tự ghi", async () => {
+      ai.llmReply = (prompt) => (ai.llmCalls === 1 ? "Để lại thẻ sinh viên tại quầy [2]." : `Để lại thẻ sinh viên tại quầy [${/\[(\w+)\] \(noi-quy\.txt, trang 1\)/.exec(prompt)?.[1]}].`);
+      const r = await ask(QUESTION, [DOC_RULES]);
+      expect(r.body.answer).toMatch(/^Để lại thẻ sinh viên tại quầy \[\d\]\.$/);
+      expect(r.body.citations.map((c) => [c.title, c.page])).toEqual([["noi-quy.txt", 1]]);
+      expect(ai.llmCalls).toBe(2);
+    });
+
+    it("viết lại vẫn thiếu nguồn -> giữ câu đầu, không tự gắn số, không gọi thêm", async () => {
+      ai.llmReply = () => "Để lại thẻ tại quầy.";
+      const r = await ask(QUESTION, [DOC_RULES]);
+      expect(r.body).toEqual({ answer: "Để lại thẻ tại quầy.", found: true, citations: [] });
+      expect(ai.llmCalls).toBe(2);
+    });
+
+    it("viết lại mà model nhận ra không đoạn nào có ý đó -> báo không tìm thấy", async () => {
+      ai.llmReply = () => (ai.llmCalls === 1 ? "Phòng có 3 máy in màu." : "Không tìm thấy trong tài liệu.");
+      const r = await ask(QUESTION, [DOC_RULES]);
+      expect(r.body).toEqual({ answer: "Không tìm thấy trong tài liệu.", found: false, citations: [] });
+    });
+
+    it("lần viết lại bị lỗi AI -> vẫn trả câu đầu", async () => {
+      ai.llmReply = () => {
+        if (ai.llmCalls > 1) throw new Error("AiError: daily free allocation exceeded");
+        return "Để lại thẻ tại quầy.";
+      };
+      const r = await ask(QUESTION, [DOC_RULES]);
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual({ answer: "Để lại thẻ tại quầy.", found: true, citations: [] });
+      expect(ai.llmCalls).toBe(2);
+    });
+  });
+
   it("không có đoạn nào đạt ngưỡng -> 'Không tìm thấy trong tài liệu', KHÔNG gọi LLM", async () => {
     const r = await ask("Giá vé máy bay đi Đà Lạt?", [DOC_A]);
     expect(r.body).toEqual({ answer: "Không tìm thấy trong tài liệu.", found: false, citations: [] });
@@ -103,10 +154,10 @@ describe("POST /api/ask", () => {
     expect(own.body.found).toBe(true);
   });
 
-  it("prompt gửi LLM có đoạn đánh số và câu hỏi; chỉ gửi đoạn của tài liệu được chọn", async () => {
+  it("prompt gửi LLM có đoạn gắn nhãn và câu hỏi; chỉ gửi đoạn của tài liệu được chọn", async () => {
     await ask("Kiến trúc ba lớp gồm những lớp nào?", [DOC_A]);
     const user = ai.lastLlmMessages[1]!.content;
-    expect(user).toContain("[1] (cloud.pdf, trang 1)");
+    expect(user).toContain("[KX] (cloud.pdf, trang 1)");
     expect(user).not.toContain("phở");
     expect(user).toContain("Câu hỏi: Kiến trúc ba lớp gồm những lớp nào?");
   });

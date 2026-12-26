@@ -23,7 +23,7 @@ npm run mock:supabase   # cửa sổ 1: Supabase giả
 npm run dev:mock-ai     # cửa sổ 2: Worker + Workers AI thật
 npm run e2e:ai          # cửa sổ 3: kiểm tra tự động
 ```
-Script nạp một PDF tiếng Việt và một TXT rồi hỏi 7 câu. Mỗi lần chạy ước tính vài trăm neuron (hạn mức 10.000/ngày). Nó in độ tương đồng từng câu để chỉnh `MATCH_THRESHOLD`.
+Script nạp một PDF tiếng Việt và hai TXT rồi hỏi 10 câu. Mỗi lần chạy ước tính vài trăm neuron (hạn mức 10.000/ngày). Nó in độ tương đồng từng câu để chỉnh `MATCH_THRESHOLD`.
 
 ## 2. Supabase: tạo project và chạy migration — ✅ ĐÃ XONG (24/12/2026)
 1. Vào https://supabase.com/dashboard → New project (gói Free). Ghi nhớ mật khẩu database.
@@ -77,6 +77,12 @@ Sau bước 1–3, chạy `npm run dev` rồi làm trên http://localhost:8787:
 3. Hỏi một câu không có trong file: mong đợi "Không tìm thấy trong tài liệu."
 4. Nếu câu hỏi đúng chủ đề mà vẫn ra "Không tìm thấy", thử gõ lại có dấu đầy đủ trước (câu không dấu kém ổn định hơn). Vẫn không được thì gửi mình câu hỏi và file. Đã đo: hạ `MATCH_THRESHOLD` không giúp câu không dấu.
 5. Tải một PDF thật có tiếng Việt (≤ 50 trang) để kiểm tra pdf.js tách chữ đúng.
+
+### 4b. Thử các phần mới bằng tay (sau khi nâng cấp 26/12/2026) — ⏳ BẠN LÀM
+Dừng `npm run dev` đang chạy (Ctrl+C) rồi chạy lại, vì thư mục `dist/` đã được build lại. Sau đó:
+1. Hỏi lại "Muốn mượn cáp HDMI thì làm sao?" trên file nội quy thử: mong đợi có [1]. Không cần nạp lại tài liệu cũ.
+2. Kéo 2–3 file bằng chuột từ File Explorer vào giữa cửa sổ, kèm một file sai loại. Máy tự động chỉ thử kéo bằng công cụ của trình duyệt.
+3. Mở app trên điện thoại (sau khi deploy): chọn file, đổi sáng/tối, đăng ký.
 
 ## 5. Deploy lên Cloudflare (gói Free, subdomain workers.dev)
 ```bash

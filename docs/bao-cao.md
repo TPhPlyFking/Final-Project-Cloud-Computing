@@ -17,6 +17,7 @@
 
 - **Bài toán:** hỏi đáp trên tài liệu của chính người dùng và kiểm chứng được câu trả lời.
 - **Sản phẩm:** web app tải PDF, TXT, MD lên, đặt câu hỏi, nhận câu trả lời kèm trích dẫn đúng file, đúng trang và nguyên văn đoạn trích.
+- **Chức năng chính:** đăng ký kèm hồ sơ, kéo thả nhiều file, hỏi đáp có trích dẫn, chế độ sáng/tối, dùng được trên điện thoại.
 - **Phạm vi không làm:** podcast âm thanh, OCR file scan, cộng tác nhiều người trên cùng tài liệu.
 - **Lý do chọn đề tài:** [điền]
 
@@ -47,8 +48,11 @@ Tóm tắt từ [kien-truc.md](kien-truc.md); khi viết bản nộp thì đưa 
 
 | Nội dung | Điểm chính | Mã nguồn |
 |----------|-----------|----------|
+| Kéo thả nhiều file | Hàng đợi tuần tự ở trình duyệt, mỗi file có trạng thái riêng, một file lỗi không dừng file khác | `src/web/dropzone.ts`, `upload-queue.ts` |
+| Tài khoản và hồ sơ | Bảng `profiles` có RLS, trigger tạo hồ sơ khi đăng ký và không bao giờ chặn đăng ký | `supabase/migrations/20261226000001_profiles.sql`, `src/shared/profile.ts` |
+| Giao diện | Một hệ biến màu cho sáng và tối, đạt tương phản WCAG AA (có test); hiệu ứng tôn trọng `prefers-reduced-motion` | `src/web/styles.css`, `test/contrast.test.ts` |
 | Nạp tài liệu | Tách chữ PDF ở trình duyệt, chia lô, cắt đoạn 800–1000 ký tự chồng 150, embedding cả lô trong một lời gọi | `src/web/upload.ts`, `src/worker/chunk.ts` |
-| Hỏi đáp | Tìm top 5 đoạn vượt ngưỡng, không có thì không gọi LLM, bỏ trích dẫn không tồn tại | `src/worker/routes.ts`, `citations.ts` |
+| Hỏi đáp | Tìm top 5 đoạn vượt ngưỡng, không có thì không gọi LLM; mỗi đoạn mang nhãn riêng để không lẫn với số mục của tài liệu; bỏ trích dẫn không tồn tại, thiếu nguồn thì nhờ LLM viết lại một lần | `src/worker/routes.ts`, `citations.ts` |
 | Bảo mật | JWT người dùng, RLS, không dùng `service_role`, hiển thị bằng `textContent` | `supabase/migrations/`, `src/worker/auth.ts` |
 | Chịu lỗi | Timeout, gửi lại tối đa 3 lần cho thao tác an toàn, partial failure | `src/shared/retry.ts`, `src/web/api.ts` |
 
@@ -58,21 +62,22 @@ Khác biệt so với đề: model LLM mặc định đổi từ `llama-3.1-8b-i
 
 ## 5. Kiểm thử chức năng
 
-Các kết quả dưới đây chạy trên **máy phát triển** ngày 24/12/2026, với Supabase giả. Chúng **không** cho biết hiệu năng trên cloud.
+Các kết quả dưới đây chạy trên **máy phát triển** ngày 26/12/2026, với Supabase giả. Chúng **không** cho biết hiệu năng trên cloud.
 
 | Kiểm thử | Kết quả |
 |----------|---------|
-| Test tự động (`npm run check`) | 127/127 đạt |
-| E2E trên trình duyệt Edge (`npm run e2e`) | 39/39 đạt |
-| RLS giữa hai người dùng, chạy trên PostgreSQL trong Node (PGlite) | Đạt (nằm trong 127 test) |
-| Chạy với Supabase thật | Chưa kiểm tra |
-| Chạy với Workers AI thật (`npm run e2e:ai`): nạp PDF và TXT, hỏi 7 câu, trích dẫn, prompt injection | 22/22 đạt |
+| Test tự động (`npm run check`) | 208/208 đạt |
+| E2E trên trình duyệt Edge (`npm run e2e`): hỏi đáp 39, kéo thả 23, tài khoản 31, giao diện 35 | 128/128 đạt |
+| RLS giữa hai người dùng, chạy trên PostgreSQL trong Node (PGlite) | Đạt (nằm trong số test tự động) |
+| Chạy với Supabase thật: đăng nhập, nạp tài liệu, hỏi đáp | Nhóm đã dùng thử, chạy đúng (không có bộ kiểm tra tự động) |
+| Bảng `profiles` trên Supabase thật | Chưa kiểm tra |
+| Chạy với Workers AI thật (`npm run e2e:ai`): nạp PDF và TXT, hỏi 10 câu, trích dẫn (gồm tài liệu có đánh số mục), prompt injection | 35/35 đạt |
 
 ## 6. Đánh giá chất lượng trả lời
 
 Bộ 15 câu hỏi và cách chấm: [eval/README.md](../eval/README.md). Tài liệu mẫu có nội dung hư cấu để model không trả lời được bằng kiến thức sẵn có.
 
-Đo ngày 24/12/2026 trên **máy phát triển**: Worker chạy bằng `wrangler dev`, Workers AI thật, Supabase giả (tính cosine trên cùng vector). Chưa đo trên bản deploy với Supabase thật.
+Đo lại ngày 26/12/2026, sau khi đổi cách gắn nhãn đoạn, trên **máy phát triển**: Worker chạy bằng `wrangler dev`, Workers AI thật, Supabase giả (tính cosine trên cùng vector). Chưa đo trên bản deploy với Supabase thật.
 
 | Chỉ số | Câu hỏi có dấu | Cùng câu hỏi, gõ không dấu |
 |--------|----------------|----------------------------|
@@ -83,19 +88,32 @@ Bộ 15 câu hỏi và cách chấm: [eval/README.md](../eval/README.md). Tài l
 
 - Ngưỡng `MATCH_THRESHOLD` cuối cùng: 0,45 (giữ nguyên sau khi đo).
 - Neuron dùng cho cả bộ: chưa đo.
-- Đây là một lần chạy với prompt cuối cùng. Hai lần chạy trước với prompt cũ hơn đều đạt 15/15 ở cả hai dạng, nên kết quả câu không dấu có dao động.
+- Độ tương đồng đo ngày 24/12/2026; phần tìm kiếm không đổi từ đó.
+- Đây là một lần chạy với prompt cuối cùng. Các lần chạy trước với prompt cũ hơn đạt 14 đến 15/15 câu không dấu và câu hỏng không cố định (ngày 24/12 là câu 2), nên kết quả câu không dấu có dao động.
 - Bộ câu hỏi nhỏ và tài liệu ngắn, nên các tỷ lệ này không đại diện cho mọi tài liệu.
 
 Kết quả từng câu:
 
 | Câu | Có dấu | Không dấu | Ghi chú |
 |-----|--------|-----------|---------|
-| 1 | Đạt | Đạt | |
-| 2 | Đạt | Không đạt | Báo "Không tìm thấy" |
-| 3–12 | Đạt | Đạt | |
+| 1–5 | Đạt | Đạt | |
+| 6 | Đạt | Không đạt | Báo "Không tìm thấy" |
+| 7–12 | Đạt | Đạt | |
 | 13–15 | Đạt | Đạt | Không có trong tài liệu, báo đúng |
 
-Phân tích câu sai: khi gõ "phong may hai au co bao nhieu may tinh de ban?", LLM thường chỉ thêm dấu một phần và bỏ sót tên riêng "Hải Âu" (thấy khi chạy riêng bước này), nên bước trả lời có lúc không nhận ra tài liệu đang nói về cùng phòng máy.
+Phân tích câu sai: câu không dấu phụ thuộc bước LLM thêm dấu. Ở lần đo 24/12, với "phong may hai au co bao nhieu may tinh de ban?", LLM bỏ sót tên riêng "Hải Âu" khi chạy riêng bước này. Nguyên nhân của câu 6 lần này chưa được chạy riêng để xác định.
+
+### Trích dẫn với tài liệu có đánh số mục
+
+Trên tài liệu nội quy có các mục "1.", "2.", "3.", model từng ghi số mục thay cho số đoạn. So sánh trên Workers AI thật, 12 câu mỗi trường hợp:
+
+| Cách gắn nhãn đoạn | Mục đánh số, 1 đoạn | Mục đánh số, 3 đoạn | Mục đánh chữ, 1 đoạn | Mục đánh chữ, 3 đoạn |
+|---|---|---|---|---|
+| [1], [2] (cũ) | 8/12 | 8/12 (4 câu dẫn nhầm nguồn) | 12/12 | 12/12 |
+| [A], [B] | 12/12 | 12/12 | 4/12 | 4/12 (4 câu dẫn nhầm nguồn) |
+| [KX], [QM] kèm danh sách nhãn hợp lệ | 12/12 | 12/12 | 12/12 | 12/12 |
+
+Thử thêm bản cuối cùng với đoạn đúng nằm ở vị trí 1, 2, 3: 71/72 câu dẫn đúng, 1 câu dẫn nhầm đoạn.
 
 ## 7. Hiệu năng và chất lượng dịch vụ (QoS)
 

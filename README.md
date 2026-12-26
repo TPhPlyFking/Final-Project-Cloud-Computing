@@ -12,6 +12,7 @@
 ```
 src/
   shared/        Dùng chung cho trình duyệt và Worker: giới hạn, chia lô, đường dẫn Storage,
+                 quy tắc kiểm tra hồ sơ (profile.ts),
                  retry.ts (timeout + gửi lại sau 0,5 s, 1 s; tối đa 3 lần)
   worker/        Lớp xử lý (Cloudflare Worker)
     index.ts       entry, log mỗi yêu cầu
@@ -20,15 +21,20 @@ src/
     db.ts          gọi Supabase PostgREST bằng JWT người dùng, timeout, retry
     ai.ts          Workers AI: embedding theo lô, sinh trả lời
     chunk.ts       cắt đoạn 800–1000 ký tự, chồng 150
-    citations.ts   prompt có đánh số, lọc trích dẫn
+    citations.ts   prompt gắn nhãn từng đoạn, lọc trích dẫn, nhờ viết lại khi thiếu nguồn
+    diacritics.ts  thêm dấu cho câu hỏi gõ không dấu
     validate.ts    kiểm tra đầu vào
     errors.ts, log.ts, config.ts
   web/           Lớp giao diện (HTML/CSS/TS thuần, Vite build)
     index.html, styles.css, main.ts
-    auth.ts, api.ts, documents.ts, upload.ts, extract.ts, pdf.ts, pdf-core.ts,
-    chat.ts, sources.ts, storage.ts, selection.ts, decode.ts, dom.ts
+    account.ts, profile.ts, forms.ts, password.ts   đăng nhập, đăng ký, trang Hồ sơ
+    dropzone.ts, upload-queue.ts, upload.ts         kéo thả, hàng đợi nhiều file
+    extract.ts, pdf.ts, pdf-core.ts, decode.ts      tách chữ
+    chat.ts, typewriter.ts, sources.ts, documents.ts, selection.ts
+    auth.ts, api.ts, storage.ts, dom.ts, theme.ts
+    public/theme.js  đặt màu sáng/tối trước khi vẽ trang
     public/_headers  header bảo mật (CSP...)
-supabase/migrations/   Lớp dữ liệu: bảng, RLS, match_documents, Storage
+supabase/migrations/   Lớp dữ liệu: bảng, RLS, match_documents, Storage, profiles
 test/                  Vitest (unit, API với Supabase/AI giả, migration trên PGlite)
 scripts/               Supabase giả (Node), E2E trình duyệt, smoke test API
 eval/                  Bộ 15 câu hỏi có đáp án và tài liệu mẫu (hư cấu)
@@ -88,7 +94,7 @@ Sửa `vars` ở **cả** phần gốc và `env.offline` trong `wrangler.jsonc`,
 ```bash
 npm run check       # type check (4 tsconfig) + vitest + vite build
 npm test            # chỉ vitest
-npm run e2e         # E2E giao diện: cần chạy trước mock:supabase và dev:mock
+npm run e2e         # E2E giao diện (4 kịch bản: hỏi đáp, kéo thả, tài khoản, sáng/tối + hiệu ứng): cần chạy trước mock:supabase và dev:mock
 npm run load:health # thử tải nhỏ /api/health (tối đa 20 yêu cầu cùng lúc), cần dev:mock hoặc dev:offline
 npm run e2e:ai      # E2E với Workers AI thật (tốn neuron): cần mock:supabase và dev:mock-ai
 bash scripts/smoke-api.sh   # gọi thử API bằng curl (với dev:mock)
@@ -103,6 +109,8 @@ Những gì vitest kiểm tra: ước lượng CPU mỗi lô (`test/cpu-budget.t
 | GET | `/api/health` | không | Kiểm tra sống |
 | GET | `/api/config` | không | URL Supabase, publishable key, giới hạn |
 | GET | `/api/me` | có | Người dùng hiện tại |
+| GET | `/api/profile` | có | Hồ sơ của mình (`null` nếu chưa có) |
+| PUT | `/api/profile` | có | Tạo hoặc sửa hồ sơ. Chưa chạy migration `profiles` thì trả 503 `PROFILE_UNAVAILABLE` |
 | GET | `/api/documents` | có | Danh sách tài liệu của mình |
 | POST | `/api/documents` | có | Tạo tài liệu `{title, file_type}` |
 | POST | `/api/documents/:id/pages` | có | Nạp lô `{pages: [{page, part, text}]}` |
@@ -133,7 +141,7 @@ Gợi ý cho nhóm 5 người; nhóm ít người hơn thì gộp các module. M
 | **2. Nạp tài liệu phía trình duyệt** | TV2 | `src/web/upload.ts`, `extract.ts`, `pdf*.ts`, `src/shared/batching.ts` | `test/pdf.test.ts`, `test/batching.test.ts` | Vì sao tách PDF ở trình duyệt (10 ms CPU), chia lô |
 | **3. API Worker** | TV3 | `src/worker/routes.ts`, `auth.ts`, `validate.ts`, `errors.ts`, `log.ts`, `src/shared/retry.ts` | `test/routes`, `auth`, `validate`, `retry`, `documents.test.ts` | Serverless, timeout/retry/idempotency, partial failure, log |
 | **4. AI và truy xuất (RAG)** | TV4 | `src/worker/chunk.ts`, `ai.ts`, `citations.ts` | `test/chunk`, `citations`, `ask.test.ts` | Embedding, ngưỡng, prompt injection, trích dẫn, neuron |
-| **5. Dữ liệu và bảo mật** | TV5 | `supabase/migrations/*`, `src/worker/db.ts`, `src/web/storage.ts` | `test/migrations`, `storage-migration.test.ts` | pgvector, RLS, security invoker, multitenancy, Storage |
+| **5. Dữ liệu và bảo mật** | TV5 | `supabase/migrations/*`, `src/worker/db.ts`, `src/web/storage.ts` | `test/migrations`, `storage-migration`, `profiles-migration.test.ts` | pgvector, RLS, security invoker, multitenancy, Storage |
 
 Tài liệu `docs/kien-truc.md`: mỗi người viết và trình bày phần tương ứng với module của mình.
 
