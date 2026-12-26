@@ -208,6 +208,13 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Điện thoại: hình thu nhỏ để ô Email vẫn nằm trong màn hình đầu; khi đã đăng nhập thanh đầu chỉ giữ biểu tượng.
 - Đã chạy thật: check 208 test; E2E 39 + 23 + 31 + 38 + 12; đã xem ảnh 1440 sáng, 390 tối.
 
+### Đợt Giáng Sinh, giai đoạn 3: tuyết rơi
+
+- `src/web/snow.ts` (từ design-kit) thêm `setupSnow`: chỉ rơi khi `data-theme` là tối (kể cả Theo máy), nút bông tuyết nhớ lựa chọn ở localStorage. Nút ẩn ở nền sáng và khi máy giảm chuyển động, vì lúc đó bấm không có tác dụng.
+- Khác design-kit một điểm: tuyết rơi SAU nội dung (z-index -1). Bản đầu để tuyết phía trước thì hạt tuyết trên chữ trông giống dấu tiếng Việt. Ở nền tối, cột chat trong suốt để thấy tuyết.
+- Đã chạy thật: check 208 test; E2E 39 + 23 + 31 + 50 + 12 (tắt khi tab ẩn, giảm chuyển động, nhớ lựa chọn, Theo máy); đã xem ảnh.
+- Việc "tab ẩn" được thử bằng cách giả lập `document.hidden`, chưa thử chuyển tab thật.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 3b (chạy migration `profiles`) -> khởi động lại `npm run dev` -> 4b (thử tay) -> 5 (deploy) -> 6.
 - Người dùng cho biết app đã chạy đúng với Supabase thật (trước đợt nâng cấp này).

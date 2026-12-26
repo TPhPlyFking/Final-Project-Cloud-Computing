@@ -83,6 +83,15 @@ form { display: grid; gap: .8rem; }
 .brand img { flex: none; }
 #user-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; flex: none; }
+/* Tuyết chỉ có ở nền tối, nên nút cũng chỉ hiện khi bấm vào có tác dụng. */
+#snow-btn { width: 2.5rem; padding: 0; justify-content: center; color: var(--muted); }
+#snow-btn[aria-pressed="true"] { background: var(--subtle); color: var(--text); }
+:root:not([data-theme="dark"]) #snow-btn { display: none; }
+@media (prefers-reduced-motion: reduce) { #snow-btn { display: none; } }
+/* Rơi SAU nội dung: hạt tuyết nằm trên chữ trông giống dấu tiếng Việt. Thẻ, tin nhắn, ô nhập che tuyết. */
+.snow { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+:root[data-theme="dark"] #col-chat { background: none; }
+:root[data-theme="dark"] .msg.bot:not(.error) { background: var(--panel); }
 .theme { display: flex; flex: none; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius); }
 .theme label { display: grid; place-items: center; width: 2.25rem; height: 2.1rem; border-radius: 6px; color: var(--muted); cursor: pointer; }
 .theme label:has(:checked) { background: var(--subtle); color: var(--text); }
@@ -129,7 +138,7 @@ form { display: grid; gap: .8rem; }
 .tabs { display: none; }
 
 .upload input { position: absolute; opacity: 0; width: 1px; min-height: 0; height: 1px; padding: 0; }
-.upload span { display: block; text-align: center; padding: .8rem; border: 1.5px dashed var(--accent); border-radius: var(--radius); color: var(--accent); font-weight: 600; cursor: pointer; transition: transform var(--fast) var(--ease); }
+.upload span { display: block; background: var(--panel); text-align: center; padding: .8rem; border: 1.5px dashed var(--accent); border-radius: var(--radius); color: var(--accent); font-weight: 600; cursor: pointer; transition: transform var(--fast) var(--ease); }
 .upload input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .upload span:active { transform: scale(.98); }
 @media (hover: hover) { .upload span:hover { background: var(--subtle); transform: translateY(-1px); } }

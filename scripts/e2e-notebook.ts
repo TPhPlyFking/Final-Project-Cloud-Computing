@@ -46,6 +46,7 @@ await runSections({
     await new Promise((r) => setTimeout(r, 350));
     await page.screenshot({ path: join(shots, "viewer-1440.png") });
     await page.keyboard.press("Escape");
+    await page.waitForFunction(() => document.querySelector("#viewer-body")!.textContent === "", { timeout: 2000 }).catch(() => undefined); // sự kiện close đến sau
     check("Esc đóng khung, con trỏ về nút Mở, nội dung được dọn", await page.evaluate(() => {
       const viewer = document.querySelector<HTMLDialogElement>("#viewer")!;
       return !viewer.open && document.activeElement?.textContent === "Mở" && document.querySelector("#viewer-body")!.textContent === "";

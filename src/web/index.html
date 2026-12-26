@@ -12,6 +12,7 @@
     <!-- Biểu tượng: Lucide (giấy phép ISC) -->
     <svg width="0" height="0" class="sr-only" aria-hidden="true">
       <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+      <symbol id="i-snow" viewBox="0 0 24 24"><path d="m10 20-1.25-2.5L6 18M10 4 8.75 6.5 6 6M14 20l1.25-2.5L18 18M14 4l1.25 2.5L18 6M17 21l-3-6h-4M17 3l-3 6 1.5 3M2 12h6.5L10 9M20 10l-1.5 2 1.5 2M22 12h-6.5L14 15M4 10l1.5 2L4 14M7 21l3-6-1.5-3M7 3l3 6h4" /></symbol>
       <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
       <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M8 21h8M12 17v4" /></symbol>
       <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
@@ -20,6 +21,7 @@
     <header class="topbar">
       <strong class="brand"><img src="/logo.svg" alt="" width="32" height="32" /><span class="brand-name">Mini Notebook</span></strong>
       <span id="user-email" class="muted"></span>
+      <button id="snow-btn" class="link" type="button" title="Tuyết rơi" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-snow" /></svg><span class="sr-only">Tuyết rơi</span></button>
       <div class="theme" role="radiogroup" aria-label="Màu giao diện">
         <label title="Sáng"><input type="radio" name="theme" value="light" /><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span class="sr-only">Sáng</span></label>
         <label title="Tối"><input type="radio" name="theme" value="dark" /><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span class="sr-only">Tối</span></label>
