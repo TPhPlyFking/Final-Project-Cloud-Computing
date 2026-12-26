@@ -3,7 +3,8 @@ import { authErrorMessage, initSupabase } from "./auth";
 import { $, $as, showError } from "./dom";
 import { clearDocuments, refreshDocuments, setDeleteHandler, setOpenHandler } from "./documents";
 import { openOriginal, removeOriginal } from "./storage";
-import { uploadFile } from "./upload";
+import { resetUploads, uploadFiles } from "./upload";
+import { setupDropzone } from "./dropzone";
 import { resetChat, setupChat } from "./chat";
 
 let config: PublicConfig;
@@ -18,9 +19,16 @@ function showView(loggedIn: boolean, email?: string): void {
 function setupDocuments(): void {
   const input = $as("file-input", HTMLInputElement);
   input.addEventListener("change", () => {
-    const file = input.files?.[0];
+    const files = [...(input.files ?? [])]; // chép ra trước: đặt value = "" làm rỗng danh sách
     input.value = "";
-    if (file) void uploadFile(file);
+    uploadFiles(files);
+  });
+  setupDropzone({
+    enabled: () => !$("app-view").hidden,
+    onFiles: (files) => {
+      switchTab("docs"); // điện thoại/cửa sổ hẹp: cho thấy tiến độ
+      uploadFiles(files);
+    },
   });
   setDeleteHandler(async (doc) => {
     try {
@@ -112,6 +120,7 @@ async function start(): Promise<void> {
     if (uid === currentUser) return;
     currentUser = uid;
     resetChat();
+    resetUploads();
     if (uid) setTimeout(() => void refreshDocuments(), 0);
     else clearDocuments();
   });

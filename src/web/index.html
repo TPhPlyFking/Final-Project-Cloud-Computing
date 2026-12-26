@@ -41,13 +41,11 @@
       <section id="col-docs" class="col active" aria-label="Tài liệu">
         <h2>Tài liệu</h2>
         <label class="upload">
-          <input id="file-input" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" />
-          <span>+ Tải tài liệu (PDF, TXT, MD)</span>
+          <input id="file-input" type="file" multiple accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" />
+          <span>+ Chọn hoặc kéo thả file (PDF, TXT, MD)</span>
         </label>
-        <div id="upload-status" class="upload-status" hidden>
-          <span id="upload-label"></span>
-          <progress id="upload-progress" max="100" value="0"></progress>
-        </div>
+        <ul id="upload-list" class="upload-list" aria-label="File đang tải lên"></ul>
+        <p id="upload-live" class="sr-only" role="status"></p>
         <p id="docs-empty" class="muted">Chưa có tài liệu nào.</p>
         <ul id="doc-list" class="doc-list"></ul>
       </section>
@@ -70,6 +68,13 @@
         <ol id="source-list" class="source-list"></ol>
       </section>
     </main>
+
+    <div id="drop-overlay" class="drop-overlay" aria-hidden="true" hidden>
+      <div class="drop-frame">
+        <strong>Thả file vào đây</strong>
+        <span>PDF, TXT hoặc MD, tối đa 10 MB mỗi file, PDF tối đa 50 trang</span>
+      </div>
+    </div>
 
     <script type="module" src="./main.ts"></script>
   </body>

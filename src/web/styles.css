@@ -33,8 +33,16 @@ label { display: grid; gap: .3rem; }
 .upload input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .upload span { display: block; text-align: center; padding: .6rem; border: 1px dashed var(--accent); border-radius: var(--radius); color: var(--accent); cursor: pointer; }
 .upload input:focus-visible + span { outline: 2px solid var(--accent); }
-.upload-status { display: grid; gap: .3rem; font-size: .9rem; }
-progress { width: 100%; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.upload-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+.upload-list:empty { display: none; }
+.upload-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .5rem; align-items: center; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.upload-item progress { grid-column: 1 / -1; width: 100%; }
+.upload-message { color: var(--muted); overflow-wrap: anywhere; }
+.upload-item[data-state="error"] .upload-message { color: var(--error); }
+.drop-overlay { position: fixed; inset: 0; z-index: 10; padding: 1rem; background: var(--bg); pointer-events: none; }
+.drop-frame { height: 100%; display: grid; place-content: center; gap: .5rem; text-align: center; border: 3px dashed var(--accent); border-radius: var(--radius); }
+.drop-frame strong { font-size: 1.6rem; color: var(--accent); }
 .doc-list, .source-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
 .doc-item { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .45rem .6rem; }
 .doc-item label { display: flex; align-items: center; gap: .5rem; flex: 1 1 100%; min-width: 0; cursor: pointer; }

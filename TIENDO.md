@@ -151,6 +151,13 @@ Người dùng đã xong 1b, 2, 3. Chạy `e2e:ai` với Workers AI thật + Sup
 - Đã chạy thật: `npm run check` (21 file / 127 test, build), `npm run e2e` 39/39. Các lượt thử dùng ước tính 5.000–6.000 neuron (tính theo số token, chưa xem dashboard).
 - **Chưa kiểm tra:** Supabase thật, CPU trên Cloudflare, deploy.
 
+## (q) Nâng cấp theo prompt-nang-cap.md — bắt đầu 26/12/2026
+### Giai đoạn 1: kéo thả file — XONG
+- `src/web/dropzone.ts`: nhận file thả ở bất kỳ đâu trên cửa sổ, có lớp phủ; chưa đăng nhập thì không nhận và trình duyệt không tự mở file; báo khi thả cả thư mục. Lớp phủ tự ẩn nếu 1 giây không còn `dragover` (hủy kéo có thể không có `dragleave`).
+- `src/web/upload-queue.ts` (không dính DOM, có test) + `upload.ts`: nhiều file, xử lý lần lượt, mỗi file một dòng riêng (tên, tiến độ, trạng thái, lý do lỗi). File lỗi không dừng file sau. Đăng xuất thì dừng hàng đợi.
+- `scripts/e2e-upload.ts` (21 kiểm tra) + `e2e-lib.ts`. `npm run e2e` giờ chạy lần lượt các kịch bản.
+- Đã chạy thật: `npm run check` (22 file / 131 test, build), E2E 39/39 + 21/21. File được kéo bằng DevTools Protocol của Edge, chưa thử kéo tay bằng chuột hay trên điện thoại thật.
+
 ## Trạng thái để làm tiếp
 - Người dùng làm: VIECCUAMINH 4 (thử `npm run dev` với Supabase thật) -> 5 (deploy) -> 6.
 - Chưa kiểm tra: Supabase thật, CPU trên Cloudflare, deploy.
